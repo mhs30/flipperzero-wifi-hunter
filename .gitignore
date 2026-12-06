@@ -1,0 +1,9 @@
+.venv/
+.ufbt/
+dist/
+build/
+tests/bin/
+.vscode/
+tools/data/
+captures/
+__pycache__/

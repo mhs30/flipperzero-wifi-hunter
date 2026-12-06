@@ -1,0 +1,1018 @@
+<title>WiFi Hunter</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: a product page built around one working handheld; a plain verdict next; the screen catalogue follows the app's own flow; notes sit in a reading measure below. */
+:root{
+  --bg:#e7eae4; --surface:#f5f6f2; --ink:#1a1d18; --muted:#575e53; --line:#c8cdc2; --accent:#a24a00; --good:#2f6b2a; --bad:#a3262a;
+  --lcd:#ff8a1c; --px:#1c0e02;
+  --shell:#2a2e28; --shell-hi:#3d423a; --key:#161815; --key-ink:#d9ddd3;
+  --display:"Silkscreen", ui-monospace, monospace;
+  --head:"Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --sans:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --measure:68ch;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#111310; --surface:#191c17; --ink:#e6e9e1; --muted:#9aa192; --line:#2d3229; --accent:#ffa24c; --good:#8fd27f; --bad:#ff8a80;
+    --shell:#30352d; --shell-hi:#4a5046; --key:#121410; --key-ink:#dfe3d8;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#111310; --surface:#191c17; --ink:#e6e9e1; --muted:#9aa192; --line:#2d3229; --accent:#ffa24c; --good:#8fd27f; --bad:#ff8a80;
+  --shell:#30352d; --shell-hi:#4a5046; --key:#121410; --key-ink:#dfe3d8;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--sans);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px))}
+.page{max-width:1120px;margin:0 auto;padding-block:clamp(24px,5vw,56px) 72px;display:flex;flex-direction:column;gap:clamp(48px,8vw,88px)}
+h1,h2,h3{margin:0;text-wrap:balance;line-height:1.15}
+h2{font:700 clamp(24px,3.4vw,32px)/1.15 var(--head);letter-spacing:-.01em}
+h3{font:600 17px/1.3 var(--sans)}
+p{margin:0}
+a{color:var(--accent)}
+code,kbd{font-family:var(--mono);font-size:.88em}
+code{background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
+.eyebrow{font:400 11px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.sec{display:flex;flex-direction:column;gap:18px}
+.sec > .intro{color:var(--muted);max-width:var(--measure)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* hero */
+.hero{display:grid;gap:clamp(28px,5vw,56px);grid-template-columns:1fr;align-items:start}
+@media (min-width:960px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.brand{display:flex;flex-direction:column;gap:18px}
+.mark{display:flex;align-items:center;gap:16px}
+.mark svg{width:clamp(52px,8vw,72px);height:auto;flex:none;shape-rendering:crispEdges}
+.mark svg path{fill:var(--ink)}
+.wordmark{font:700 clamp(36px,6.4vw,64px)/1 var(--display);letter-spacing:.01em}
+.thesis{font:700 clamp(26px,3.6vw,38px)/1.12 var(--head);letter-spacing:-.015em;max-width:18ch}
+.lede{color:var(--muted);max-width:52ch}
+.needs{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none}
+.needs li{font:500 12.5px/1 var(--mono);border:1px solid var(--line);border-radius:999px;padding:7px 11px;background:var(--surface)}
+.proto{font:400 13px/1.5 var(--sans);color:var(--muted);border-left:2px solid var(--line);padding-left:12px;max-width:52ch}
+
+/* the handheld */
+.rig{display:flex;flex-direction:column;gap:16px}
+.device{background:linear-gradient(160deg,var(--shell-hi),var(--shell) 38%);border-radius:28px;padding:18px 18px 20px;
+  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 -6px 14px rgba(0,0,0,.35) inset,0 18px 40px rgba(0,0,0,.28);
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;outline:none;position:relative}
+.device:focus-visible{box-shadow:0 0 0 3px var(--accent),0 18px 40px rgba(0,0,0,.28)}
+.device.shake{animation:shake .5s linear}
+@keyframes shake{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(2px)}}
+.bezel{background:#0b0c0a;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:7px}
+.bezel-top{display:flex;justify-content:space-between;align-items:center;font:400 9px/1 var(--display);letter-spacing:.14em;color:#7d8476;text-transform:uppercase}
+.led{width:9px;height:9px;border-radius:50%;background:#1d201b;box-shadow:inset 0 1px 2px rgba(0,0,0,.6);transition:background .05s}
+.led.on-g{background:#4dff7a;box-shadow:0 0 10px #4dff7a}
+.led.on-r{background:#ff3b3b;box-shadow:0 0 12px #ff3b3b}
+.led.on-b{background:#5aa8ff;box-shadow:0 0 10px #5aa8ff}
+.lcdwrap{position:relative;border-radius:3px;overflow:hidden;background:var(--lcd)}
+.lcdwrap canvas{display:block;width:100%;height:auto;image-rendering:pixelated;image-rendering:crisp-edges}
+.lcdwrap.big::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(100%/128 - 1px),rgba(0,0,0,.07) calc(100%/128 - 1px) calc(100%/128)),
+             repeating-linear-gradient(0deg,transparent 0 calc(100%/64 - 1px),rgba(0,0,0,.07) calc(100%/64 - 1px) calc(100%/64))}
+.keys{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:4px;position:relative}
+.keys button{appearance:none;border:0;background:var(--key);color:var(--key-ink);font:500 12px/1 var(--sans);cursor:pointer;
+  box-shadow:0 2px 0 rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.06) inset;display:grid;place-items:center;padding:0}
+.keys button:active,.keys button.down{transform:translateY(1px);box-shadow:0 1px 0 rgba(0,0,0,.5)}
+.keys .k-up{grid-area:1/2;border-radius:10px 10px 4px 4px}
+.keys .k-left{grid-area:2/1;border-radius:10px 4px 4px 10px}
+.keys .k-ok{grid-area:2/2;border-radius:50%;background:#ff8a1c;color:#1c0e02;font-weight:600}
+.keys .k-right{grid-area:2/3;border-radius:4px 10px 10px 4px}
+.keys .k-down{grid-area:3/2;border-radius:4px 4px 10px 10px}
+.keys .k-back{grid-area:3/3;border-radius:50%;width:34px;height:34px;align-self:end;justify-self:end;font-size:10px}
+.keys svg{width:14px;height:14px;fill:currentColor}
+@media (max-width:520px){.device{grid-template-columns:1fr;justify-items:center;border-radius:22px}.bezel{width:100%}}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:grid;gap:14px}
+.now{display:grid;gap:4px}
+.now h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.now h3 .eyebrow{font-size:10px}
+.now p{color:var(--muted);font-size:14.5px;max-width:60ch}
+.now .keyline{font:500 12.5px/1.4 var(--mono);color:var(--ink)}
+.simctl{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.simctl label{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:10px}
+.simctl input[type=range]{width:150px;accent-color:var(--accent)}
+.simctl output{font:500 13px/1 var(--mono);color:var(--ink);min-width:4.5ch;font-variant-numeric:tabular-nums}
+.simctl input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+.btn{appearance:none;border:1px solid var(--ink);background:transparent;color:var(--ink);font:500 13.5px/1 var(--sans);border-radius:8px;padding:9px 13px;cursor:pointer}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.atk{display:flex;gap:8px;align-items:center}
+.atk select{appearance:auto;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:500 13.5px/1 var(--sans);border-radius:8px;padding:8px 10px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn[disabled]{opacity:.45;cursor:default;background:transparent;color:var(--ink)}
+.hint{font-size:12.5px;color:var(--muted)}
+
+/* verdict */
+.verdict{display:grid;gap:26px;grid-template-columns:1fr}
+@media (min-width:900px){.verdict{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.verdict .call{font:700 clamp(22px,2.8vw,28px)/1.2 var(--head);letter-spacing:-.01em}
+.tick{font:600 12px/1 var(--mono);white-space:nowrap}
+.tick.y{color:var(--good)} .tick.n{color:var(--bad)} .tick.p{color:var(--accent)}
+
+/* screen catalogue */
+.flow{display:flex;flex-direction:column;gap:34px}
+.group{display:grid;gap:14px}
+.group-head{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.group-head h3{font:700 19px/1.2 var(--head)}
+.group-head span{color:var(--muted);font-size:14px}
+.shots{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.shot{display:flex;flex-direction:column;gap:10px;margin:0}
+.shot .lcdwrap{border:6px solid #0b0c0a;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+.shot h4{margin:0;font:600 15px/1.3 var(--sans)}
+.shot p{color:var(--muted);font-size:14px;line-height:1.5}
+.shot .keyline{font:500 12px/1.4 var(--mono);color:var(--ink)}
+
+/* notes */
+.changes{display:grid;gap:0;max-width:880px;margin:0;padding:0}
+.changes div{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr);gap:6px 24px;padding:13px 0;border-top:1px solid var(--line)}
+.changes dt{font-weight:600}
+.changes dd{margin:0;color:var(--muted)}
+@media (max-width:640px){.changes div{grid-template-columns:1fr}}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font:400 10.5px/1.2 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+td code{white-space:nowrap}
+td:first-child{font-weight:600}
+.flag{display:inline-block;font:500 11px/1 var(--mono);color:var(--accent);border:1px solid currentColor;border-radius:999px;padding:3px 7px;margin-left:4px;vertical-align:1px}
+.prose{max-width:var(--measure);display:grid;gap:12px;color:var(--muted)}
+.prose b{color:var(--ink);font-weight:600}
+.prose h2{color:var(--ink)}
+.prose ul,.prose ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.two{display:grid;gap:28px;grid-template-columns:1fr}
+@media (min-width:880px){.two{grid-template-columns:1fr 1fr}}
+.iconbox{display:flex;align-items:end;gap:22px;flex-wrap:wrap}
+.iconbox figure{margin:0;display:grid;gap:8px;justify-items:start}
+.iconbox figcaption{font:500 12px/1.3 var(--mono);color:var(--muted)}
+.px1{width:10px;height:10px;shape-rendering:crispEdges}
+.px8{width:80px;height:80px;shape-rendering:crispEdges;background:
+  linear-gradient(var(--line) 1px,transparent 1px) 0 0/8px 8px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/8px 8px;outline:1px solid var(--line)}
+.px1 path,.px8 path{fill:var(--ink)}
+pre{margin:0;overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font:400 13px/1.65 var(--mono);color:var(--ink)}
+footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="page">
+
+<header class="hero">
+  <div class="brand">
+    <div class="mark">
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M4 0h1v1H4zM5 0h1v1H5zM2 1h1v1H2zM4 1h1v1H4zM5 1h1v1H5zM7 1h1v1H7zM1 2h1v1H1zM8 2h1v1H8zM1 3h1v1H1zM8 3h1v1H8zM0 4h1v1H0zM1 4h1v1H1zM4 4h1v1H4zM5 4h1v1H5zM8 4h1v1H8zM9 4h1v1H9zM0 5h1v1H0zM1 5h1v1H1zM4 5h1v1H4zM5 5h1v1H5zM8 5h1v1H8zM9 5h1v1H9zM1 6h1v1H1zM8 6h1v1H8zM1 7h1v1H1zM8 7h1v1H8zM2 8h1v1H2zM4 8h1v1H4zM5 8h1v1H5zM7 8h1v1H7zM4 9h1v1H4zM5 9h1v1H5z"/></svg>
+      <h1 class="wordmark">WiFi Hunter</h1>
+    </div>
+    <p class="thesis">Walk toward the signal.</p>
+    <p class="lede">WiFi Hunter is a Flipper Zero app for finding WiFi things by their signal: a network, a phone, a hidden camera, a hotspot pretending to be yours. Pick a target and walk; the screen, the LED and the clicks tell you when you're getting warmer. It also watches for seven kinds of WiFi attack, from deauth floods to evil twins and WiFi Pineapples, and can lead you to the radio behind them.</p>
+    <ul class="needs" aria-label="What you need">
+      <li>Flipper Zero</li><li>Flipper WiFi Dev Board</li><li>Marauder firmware</li><li>2.4 GHz WiFi</li><li>Listen only</li>
+    </ul>
+    <p class="proto">Working prototype. The handheld runs the real screen layouts at 128 × 64 pixels; the networks, devices and signal are simulated.</p>
+  </div>
+
+  <div class="rig">
+    <div class="device" id="device" tabindex="0" aria-label="WiFi Hunter simulator. Arrow keys move, Enter is OK, Escape or Backspace is Back.">
+      <div class="bezel">
+        <div class="bezel-top"><span>WiFi Hunter 0.1</span><span class="led" id="led" aria-hidden="true"></span></div>
+        <div class="lcdwrap big"><canvas id="lcd" width="128" height="64" aria-label="Simulated screen"></canvas></div>
+      </div>
+      <div class="keys" role="group" aria-label="Buttons">
+        <button class="k-up" data-k="up" aria-label="Up"><svg viewBox="0 0 10 10"><path d="M5 2 9 8H1z"/></svg></button>
+        <button class="k-left" data-k="left" aria-label="Left"><svg viewBox="0 0 10 10"><path d="M2 5 8 1v8z"/></svg></button>
+        <button class="k-ok" data-k="ok">OK</button>
+        <button class="k-right" data-k="right" aria-label="Right"><svg viewBox="0 0 10 10"><path d="M8 5 2 1v8z"/></svg></button>
+        <button class="k-down" data-k="down" aria-label="Down"><svg viewBox="0 0 10 10"><path d="M5 8 9 2H1z"/></svg></button>
+        <button class="k-back" data-k="back">Back</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="now" aria-live="polite">
+        <h3><span class="eyebrow">On screen</span><span id="now-name">Start-up</span></h3>
+        <p id="now-text">Checks that the ESP32 board answers and runs Marauder, then opens the menu.</p>
+        <p class="keyline" id="now-keys">OK skips</p>
+      </div>
+      <div class="simctl">
+        <label for="dist">Distance to target <input type="range" id="dist" min="0.5" max="30" step="0.5" value="12"> <output id="dist-out" for="dist">12 m</output></label>
+        <span class="atk"><label for="atype" class="sr">Attack to fake</label><select id="atype">
+          <option value="deauth">Deauth</option><option value="twin">Evil twin</option><option value="pine">Pineapple</option><option value="karma">Fake hotspot</option><option value="spam">Beacon spam</option><option value="sae">WPA3 flood</option><option value="pwn">Pwnagotchi</option>
+        </select><button class="btn" id="attack" type="button">Start a fake attack</button></span>
+        <label for="board"><input type="checkbox" id="board" checked> ESP32 board plugged in</label>
+      </div>
+      <p class="hint">Click the handheld, then use <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd>, <kbd>Enter</kbd> for OK and <kbd>Esc</kbd> for Back. While tracking, move the distance slider to walk closer. Open “Watch for attacks”, then fake an attack of any kind.</p>
+    </div>
+  </div>
+</header>
+
+<section class="sec" aria-labelledby="worth-h">
+  <span class="eyebrow">Is it worth building?</span>
+  <div class="verdict">
+    <div class="prose">
+      <h2 id="worth-h">Yes, as the app for hunting WiFi things down. Not as another Marauder menu.</h2>
+      <p>The radio work is done already. Marauder has a <code>foxhunt</code> command (v1.21.1, checked in its source): pick a network, device, Bluetooth device, FindMy tag, Flipper or rogue hotspot, and it locks onto that address and follows it across channels. Over the serial pins it prints one line per WiFi frame it hears from the target, for example <code>MOVISTAR_0A1B RSSI: -44</code>.</p>
+      <p>Two catalog apps already drive Marauder from the Flipper. Both show Marauder's text output as scrolling lines; Marauder's own graphical screens exist only on boards with a built-in display, and the Flipper's WiFi Dev Board has none. Neither turns those numbers into something you can walk with. WiFi Hunter's whole job is that experience: a meter, hot and cold words, a short graph, your best reading, clicks, LED and vibration, a clear "signal lost", and one flow for every kind of device.</p>
+      <p><b>The honest risks.</b> Marauder GUI could add a meter tomorrow. Marauder's text output changes between versions, and we parse text. The audience is small: people with a Flipper and the WiFi Dev Board.</p>
+      <p><b>Plan.</b> Official hardware only: a Flipper Zero and the Flipper WiFi Dev Board. WiFi Hunter 0.1 finds WiFi networks, devices, cameras and rogue hotspots, and watches for seven kinds of attack, all with commands today's Marauder runs on that board.</p>
+      <p><b>No Bluetooth on official hardware.</b> The WiFi Dev Board's ESP32-S2 has no Bluetooth radio. The Flipper has one, but its firmware ships ST's "BLE Stack light", which ST describes as "peripheral only": the Flipper can be found and connected to, but it can't scan for other devices. Bluetooth, FindMy tags, smart glasses and Flock cameras would need a different ESP32 board, so they stay out until we decide to support one.</p>
+    </div>
+    <div class="tablewrap">
+      <table style="min-width:520px">
+        <thead><tr><th></th><th>WiFi Marauder companion</th><th>Marauder GUI</th><th>WiFi Hunter</th></tr></thead>
+        <tbody>
+          <tr><td>Hunt a WiFi network</td><td><span class="tick n">no</span> "Signal Monitor" sends <code>sigmon</code>, which current Marauder no longer has</td><td><span class="tick p">text</span> scrolling lines of numbers</td><td><span class="tick y">yes</span> meter, graph, clicks</td></tr>
+          <tr><td>Hunt a WiFi device</td><td><span class="tick n">no</span></td><td><span class="tick p">text</span></td><td><span class="tick y">yes</span></td></tr>
+          <tr><td>Hunt a rogue hotspot</td><td><span class="tick n">no</span></td><td><span class="tick p">text</span></td><td><span class="tick y">yes</span></td></tr>
+          <tr><td>Bluetooth, FindMy</td><td colspan="3">Not possible with official hardware: the Dev Board has no Bluetooth and the Flipper's own radio can't scan.</td></tr>
+          <tr><td>Deauth attacks</td><td><span class="tick p">text</span> raw frame log</td><td><span class="tick p">text</span> raw frame log</td><td><span class="tick y">yes</span> alarm, SD log, hunt the sender</td></tr>
+          <tr><td>Pineapple, fake hotspots, beacon spam, WPA3 floods, Pwnagotchi</td><td><span class="tick p">text</span> one command each, raw lines</td><td><span class="tick p">text</span> one command each, raw lines</td><td><span class="tick y">yes</span> one watch screen for all, alarms, hunt</td></tr>
+          <tr><td>Copy of your own WiFi (evil twin)</td><td><span class="tick n">no</span></td><td><span class="tick n">no</span></td><td><span class="tick y">yes</span> compares against your network</td></tr>
+          <tr><td>Camera sweep</td><td><span class="tick n">no</span></td><td><span class="tick n">no</span></td><td><span class="tick y">yes</span> cameras by maker and name</td></tr>
+          <tr><td>Sends attacks</td><td>yes, many</td><td>yes, many</td><td>never</td></tr>
+          <tr><td>Who it's for</td><td>people who know the CLI</td><td>people who want menus</td><td>anyone looking for something</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="screens-h">
+  <span class="eyebrow">Every screen</span>
+  <h2 id="screens-h">Twenty-seven screens, in the order you meet them</h2>
+  <p class="intro">Drawn pixel for pixel at the Flipper's 128 × 64, one bit per pixel, with fonts at sizes the device can show. Button hints sit on the bottom edge like the Flipper's own apps.</p>
+  <div class="flow" id="flow"></div>
+</section>
+
+<section class="sec" aria-labelledby="changes-h">
+  <span class="eyebrow">From Sonar to WiFi Hunter</span>
+  <h2 id="changes-h">What changed and why</h2>
+  <dl class="changes">
+    <div><dt>New name and icon</dt><dd>Sonar finds things by echo, which this app doesn't do. The catalog's search reads names and descriptions, and people type "wifi", so the name says what it is: WiFi Hunter. The icon is a reticle. "Foxhunt" was out because Marauder has a command by that name, and "WiFi Hound" is a Triplett product.</dd></div>
+    <div><dt>One way in</dt><dd>One "Find something" entry covers WiFi networks, WiFi devices and rogue hotspots, and shows how many of each are around before you open it. New kinds can join the list later without changing the menu.</dd></div>
+    <div><dt>Plain words in the menu</dt><dd>"Find something" and "Watch for attacks" replace SCAN, CHASE and GUARD. You know what each one does before you open it.</dd></div>
+    <div><dt>Names first</dt><dd>The old list showed address fragments like F0:1B. People recognise network and device names, so names lead and the address moves to the details screen.</dd></div>
+    <div><dt>What kind of device</dt><dd>Each device gets an icon and a type: phone or laptop, laptop/PC, smart home, camera, printer, TV, console. It's a guess from the maker in the address, from a 13 KB read-only table built from the official IEEE list. Phones and laptops hide their maker behind a private address, so they show as Phone/laptop. The details screen scrolls to show everything.</dd></div>
+    <div><dt>Seven attacks, one watch</dt><dd>Watch started as a deauth counter. Marauder can also hear WiFi Pineapples, one radio faking many networks, beacon floods, WPA3 floods and Pwnagotchis, and WiFi Hunter adds its own evil twin check against your network. You tick which ones to listen for: one gets the board full time, several take turns. The watch list shows a count and "ok" while quiet, and every alarm can turn into a hunt.</dd></div>
+    <div><dt>Camera sweep</dt><dd>Cameras get their own entry under Find, for checking a rental or hotel room. It reuses the device types, so it costs no extra space.</dd></div>
+    <div><dt>An honest attack alarm</dt><dd>Deauth frames carry a faked sender address, so the app can't name the attacker. Marauder prints the signal of every deauth frame, so WiFi Hunter tracks that signal instead, and it comes from the attacker's radio.</dd></div>
+    <div><dt>Closeness in words</dt><dd>"~3 m" can't be worked out from signal strength through walls and bodies. FAR, NEAR, CLOSE and HERE, plus a 7-second graph, answer the real question: am I getting warmer?</dd></div>
+    <div><dt>Real 1-bit screens</dt><dd>The first mockups used 4-pixel text and grey shades the screen can't show. These use the pixel grid as it is.</dd></div>
+    <div><dt>Signal lost state</dt><dd>When packets stop, the number blanks out after 3 seconds instead of freezing on an old value.</dd></div>
+    <div><dt>Board not found</dt><dd>If the board doesn't answer, a screen says what to check and OK retries.</dd></div>
+    <div><dt>Attack log</dt><dd>Every alarm is saved on the SD card with time, network and frame count.</dd></div>
+    <div><dt>Channels for your region</dt><dd>Spain and the rest of Europe use WiFi channels 1 to 13; North America uses 1 to 11. A setting covers both.</dd></div>
+    <div><dt>Eyes up while walking</dt><dd>The LED blinks faster as you get closer and the clicks speed up, so you don't have to stare at the screen.</dd></div>
+  </dl>
+</section>
+
+<section class="sec" aria-labelledby="board-h">
+  <span class="eyebrow">Under the hood</span>
+  <h2 id="board-h">What the board can find</h2>
+  <p class="intro">The ESP32 board keeps its stock Marauder firmware. WiFi Hunter sends Marauder's text commands over the serial pins (115200 baud) and reads the lines it prints back. Everything below was read from Marauder's source on 5 Dec 2026. The WiFi rows work on the Dev Board; Bluetooth rows need a different board and are here for later. Rows marked <span class="flag">check</span> still need a test on your board.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Kind</th><th>Marauder commands</th><th>Board</th><th>Live readings over serial</th></tr></thead>
+      <tbody>
+        <tr><td>WiFi networks</td><td><code>scanap</code>, <code>list -a</code>, <code>foxhunt -w N</code></td><td>any</td><td><span class="tick y">yes</span> one line per frame: <code>name RSSI: -44</code>. Follows the target if it changes channel.</td></tr>
+        <tr><td>WiFi devices</td><td><code>scanall</code>, <code>list -c</code>, <code>foxhunt -s AP N</code></td><td>any</td><td><span class="tick y">yes</span> same format. The device has to be linked to a network from the scan.</td></tr>
+        <tr><td>Rogue hotspots</td><td><code>sniffpinescan</code> or <code>sniffmultissid</code>, then <code>foxhunt -p</code> or <code>-m</code></td><td>any</td><td><span class="tick y">yes</span> same WiFi path <span class="flag">check</span></td></tr>
+        <tr><td>Cameras</td><td><code>scanall</code> + our maker table</td><td>any</td><td><span class="tick y">yes</span> same as WiFi devices</td></tr>
+        <tr><td>Deauth</td><td><code>sniffdeauth</code></td><td>any</td><td><span class="tick y">yes</span> every deauth frame: <code>-61 Ch: 6 A4:9D:… -&gt; FF:FF:…</code></td></tr>
+        <tr><td>WiFi Pineapple</td><td><code>sniffpinescan</code></td><td>any</td><td><span class="tick y">yes</span> <code>MAC: …</code> line per suspect, by Hak5 maker codes and behaviour <span class="flag">check</span></td></tr>
+        <tr><td>Fake hotspot (Karma)</td><td><code>sniffmultissid</code></td><td>any</td><td><span class="tick y">yes</span> <code>MAC: …</code> line per radio sending many names <span class="flag">check</span></td></tr>
+        <tr><td>Beacon spam</td><td><code>sniffbeacon</code></td><td>any</td><td><span class="tick p">ours</span> we count new names a minute <span class="flag">check</span></td></tr>
+        <tr><td>WPA3 flood</td><td><code>sniffsae</code></td><td>any</td><td><span class="tick p">?</span> output format <span class="flag">check</span></td></tr>
+        <tr><td>Pwnagotchi</td><td><code>sniffpwn</code></td><td>any</td><td><span class="tick p">?</span> name and handshake count <span class="flag">check</span></td></tr>
+        <tr><td>Evil twin</td><td><code>scanap</code> + our check</td><td>any</td><td><span class="tick p">ours</span> needs each network's address and lock, from <code>info -a</code> <span class="flag">check</span></td></tr>
+        <tr><td>Being followed</td><td><code>mactrack</code></td><td>any</td><td><span class="tick p">later</span> devices that keep turning up as you move</td></tr>
+        <tr><td>Room motion</td><td><code>csimotion</code></td><td>any</td><td><span class="tick p">later</span> motion from WiFi signal changes; the Flipper build has it</td></tr>
+        <tr><td>Bluetooth devices</td><td><code>sniffbt</code>, <code>foxhunt -b N</code></td><td>Bluetooth</td><td><span class="tick n">no</span> each device is printed once; Bluetooth fox hunt only draws on boards with their own screen</td></tr>
+        <tr><td>FindMy tags</td><td><code>sniffbt -t airtag</code>, <code>foxhunt -t N</code></td><td>Bluetooth</td><td><span class="tick n">no</span> same; AirTags and other FindMy tags show up together</td></tr>
+        <tr><td>Flipper Zeros</td><td><code>sniffbt -t flipper</code>, <code>foxhunt -f N</code></td><td>Bluetooth</td><td><span class="tick n">no</span> same</td></tr>
+        <tr><td>Smart glasses</td><td><code>sniffbt -t meta</code></td><td>Bluetooth</td><td><span class="tick n">no</span> listed, no fox hunt option</td></tr>
+        <tr><td>Flock cameras</td><td><code>sniffbt -t flock</code></td><td>Bluetooth</td><td><span class="tick n">no</span> listed <span class="flag">check</span></td></tr>
+        <tr><td>Drones</td><td><code>remoteid</code></td><td>any</td><td><span class="tick p">later</span> WiFi Remote ID works on the S2; Bluetooth Remote ID doesn't <span class="flag">check</span></td></tr>
+        <tr><td>Card skimmers</td><td><code>sniffskim</code></td><td>Bluetooth</td><td><span class="tick p">?</span> listed <span class="flag">check</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p><b>If we add Bluetooth later</b>, it needs both a Bluetooth ESP32 board and a small Marauder change: the WiFi fox hunt prints each reading over serial and the Bluetooth one doesn't. A few lines would make both print the same <code>name RSSI: n</code> line, and we could offer that to Marauder as a pull request.</p>
+    <p><b>First job when the board is on the desk:</b> run these commands from the Flipper's serial console, save what it prints, and write the parser against that.</p>
+  </div>
+</section>
+
+<section class="sec two" aria-label="Limits and use">
+  <div class="prose">
+    <span class="eyebrow">Limits</span>
+    <h2>What it can't do</h2>
+    <ul>
+      <li><b>Strength, not direction.</b> One antenna can't tell where a signal comes from. Turn slowly in place: the reading drops when your body is between you and the target, so your strongest reading points the right way.</li>
+      <li><b>Quiet devices are slow to find.</b> A reading only arrives when the target sends something. A camera streaming video tracks smoothly; a sleeping phone updates every few seconds.</li>
+      <li><b>One job at a time.</b> The board scans, tracks or watches, never two at once. Watching pauses while you track. Watching several kinds means taking turns, so a short attack can slip past while the board listens for something else. Shorter turns (Settings) shrink the gap; ticking just one kind closes it.</li>
+      <li><b>Addresses can change.</b> Phones change their WiFi address from time to time, and the track goes quiet when they do.</li>
+      <li><b>WiFi only, 2.4 GHz only.</b> The WiFi Dev Board can't hear Bluetooth or 5 GHz WiFi, and the Flipper's own Bluetooth can't scan.</li>
+    </ul>
+  </div>
+  <div class="prose">
+    <span class="eyebrow">Use it well</span>
+    <h2>Listen only</h2>
+    <p>WiFi Hunter never sends attacks, never joins a network and never sends deauth frames. It reads what is already in the air.</p>
+    <p>Use it on your own networks and devices, or ones you have permission to check. Following another person's phone without their consent is stalking in most countries, whatever tool you use.</p>
+    <p>Good uses: finding a hidden WiFi camera in a rental, the mystery plug on your network, a rogue hotspot copying your WiFi's name, a weak spot in your own coverage, or the radio knocking your WiFi offline.</p>
+  </div>
+</section>
+
+<section class="sec" aria-labelledby="cat-h">
+  <span class="eyebrow">For the catalog</span>
+  <h2 id="cat-h">What goes in the repo</h2>
+  <div class="two">
+    <div class="prose">
+      <div class="iconbox">
+        <figure>
+          <svg class="px8" viewBox="0 0 10 10" aria-label="Icon at 8 times size"><path d="M4 0h1v1H4zM5 0h1v1H5zM2 1h1v1H2zM4 1h1v1H4zM5 1h1v1H5zM7 1h1v1H7zM1 2h1v1H1zM8 2h1v1H8zM1 3h1v1H1zM8 3h1v1H8zM0 4h1v1H0zM1 4h1v1H1zM4 4h1v1H4zM5 4h1v1H5zM8 4h1v1H8zM9 4h1v1H9zM0 5h1v1H0zM1 5h1v1H1zM4 5h1v1H4zM5 5h1v1H5zM8 5h1v1H8zM9 5h1v1H9zM1 6h1v1H1zM8 6h1v1H8zM1 7h1v1H1zM8 7h1v1H8zM2 8h1v1H2zM4 8h1v1H4zM5 8h1v1H5zM7 8h1v1H7zM4 9h1v1H4zM5 9h1v1H5z"/></svg>
+          <figcaption>wifi_hunter.png · 8×</figcaption>
+        </figure>
+        <figure>
+          <svg class="px1" viewBox="0 0 10 10" aria-label="Icon at real size"><path d="M4 0h1v1H4zM5 0h1v1H5zM2 1h1v1H2zM4 1h1v1H4zM5 1h1v1H5zM7 1h1v1H7zM1 2h1v1H1zM8 2h1v1H8zM1 3h1v1H1zM8 3h1v1H8zM0 4h1v1H0zM1 4h1v1H1zM4 4h1v1H4zM5 4h1v1H5zM8 4h1v1H8zM9 4h1v1H9zM0 5h1v1H0zM1 5h1v1H1zM4 5h1v1H4zM5 5h1v1H5zM8 5h1v1H8zM9 5h1v1H9zM1 6h1v1H1zM8 6h1v1H8zM1 7h1v1H1zM8 7h1v1H8zM2 8h1v1H2zM4 8h1v1H4zM5 8h1v1H5zM7 8h1v1H7zM4 9h1v1H4zM5 9h1v1H5z"/></svg>
+          <figcaption>real size, 10 × 10, 1-bit</figcaption>
+        </figure>
+      </div>
+      <p>The app id <code>wifi_hunter</code> is free: none of the catalog's 563 apps uses "hunt". The name carries the <code>[ESP32]</code> prefix that other ESP32 companion apps use, so people see right away that it needs the board. Search also reads descriptions, so the short description uses the words people type: find, WiFi, signal, deauth, evil twin, Pineapple.</p>
+      <p>The catalog file goes in <code>applications/GPIO/wifi_hunter/manifest.yml</code>, first version 0.1.</p>
+      <p><b>Responsible use.</b> One line at the end of the README, as Marauder GUI does:</p>
+      <p style="border-left:2px solid var(--line);padding-left:12px">Listen only. Use it on networks and devices you own or have permission to check.</p>
+    </div>
+<pre>App(
+    appid="wifi_hunter",
+    name="[ESP32] WiFi Hunter",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="wifi_hunter_app",
+    requires=["gui"],
+    stack_size=4 * 1024,
+    fap_category="GPIO",
+    fap_version="0.1",
+    fap_icon="wifi_hunter.png",
+    fap_author="(your GitHub name)",
+    fap_description="Find a WiFi network, device, "
+        "camera or rogue hotspot by walking toward "
+        "its signal. Get warned about deauth, evil "
+        "twins, Pineapples and more. Needs the "
+        "WiFi Dev Board running Marauder.",
+)
+
+flipperzero-wifi-hunter/
+  application.fam
+  wifi_hunter.c     app
+  core/             parser, signal, watch, types
+  files/oui.bin     13 KB maker table, read-only
+  wifi_hunter.png   10x10 icon
+  LICENSE           MIT
+  README.md         catalog page
+  changelog.md      "0.1: First release"
+  screenshots/      qFlipper PNGs</pre>
+  </div>
+</section>
+
+<footer>WiFi Hunter · design prototype 0.1 · screens simulated in the browser, nothing is transmitted · Marauder details checked against its source and the Flipper radio stack against ST's release notes on 5 Dec 2026</footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+const W = 128, H = 64;
+const FONTS = { s: '400 8px Silkscreen', b: '700 8px Silkscreen', big: '400 16px Silkscreen' };
+const FAMILY = ', "Courier New", monospace';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- 1-bit drawing, shaped like the Flipper canvas API ---------- */
+const oc = document.createElement('canvas'); oc.width = 360; oc.height = 40;
+const ox = oc.getContext('2d', { willReadFrequently: true });
+const cache = new Map();
+function glyphs(str, f) {
+  const k = f + '|' + str; let g = cache.get(k); if (g) return g;
+  ox.clearRect(0, 0, 360, 40); ox.font = FONTS[f] + FAMILY; ox.fillStyle = '#000'; ox.textBaseline = 'alphabetic';
+  ox.fillText(str, 0, 28);
+  const w = Math.min(358, Math.ceil(ox.measureText(str).width)), ww = w + 2;
+  const d = ox.getImageData(0, 0, ww, 40).data, pts = [];
+  for (let y = 0; y < 40; y++) for (let x = 0; x < ww; x++) if (d[(y * ww + x) * 4 + 3] > 110) pts.push(x, y - 28);
+  g = { w, pts }; cache.set(k, g); return g;
+}
+class G {
+  constructor(cv) { this.ctx = cv.getContext('2d'); this.b = new Uint8Array(W * H); this.img = this.ctx.createImageData(W, H); }
+  clear() { this.b.fill(0); }
+  px(x, y, c = 1) { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; this.b[y * W + x] = c; }
+  box(x, y, w, h, c = 1) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.px(i, j, c); }
+  hl(x, y, w, c = 1) { for (let i = 0; i < w; i++) this.px(x + i, y, c); }
+  vl(x, y, h, c = 1) { for (let j = 0; j < h; j++) this.px(x, y + j, c); }
+  frame(x, y, w, h, c = 1) { this.hl(x, y, w, c); this.hl(x, y + h - 1, w, c); this.vl(x, y, h, c); this.vl(x + w - 1, y, h, c); }
+  rbox(x, y, w, h, c = 1) { this.box(x, y, w, h, c); const o = c ? 0 : 1; this.px(x, y, o); this.px(x + w - 1, y, o); this.px(x, y + h - 1, o); this.px(x + w - 1, y + h - 1, o); }
+  line(x0, y0, x1, y1, c = 1) {
+    x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+    for (;;) { this.px(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  }
+  text(x, y, s, f = 's', a = 'l', c = 1) {
+    const g = glyphs(s, f); let sx = x; if (a === 'c') sx = x - Math.round(g.w / 2); else if (a === 'r') sx = x - g.w;
+    for (let i = 0; i < g.pts.length; i += 2) this.px(sx + g.pts[i], y + g.pts[i + 1], c); return g.w;
+  }
+  tw(s, f = 's') { return glyphs(s, f).w; }
+  fit(s, mw, f = 's') { if (this.tw(s, f) <= mw) return s; while (s.length > 1 && this.tw(s + '..', f) > mw) s = s.slice(0, -1); return s + '..'; }
+  bmp(x, y, rows, c = 1, k = 1) { rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') this.box(x + i * k, y + j * k, k, k, c); }); }
+  flush() {
+    const d = this.img.data;
+    for (let i = 0; i < W * H; i++) { const o = this.b[i]; d[i*4] = o ? 28 : 255; d[i*4+1] = o ? 14 : 138; d[i*4+2] = o ? 2 : 28; d[i*4+3] = 255; }
+    this.ctx.putImageData(this.img, 0, 0);
+  }
+}
+
+/* ---------- bitmaps ---------- */
+const LOGO = ["....##....","..#.##.#..",".#......#.",".#......#.","##..##..##","##..##..##",".#......#.",".#......#.","..#.##.#..","....##...."];
+const I = {
+  find: ['..###..','.#...#.','#.....#','#..#..#','#.....#','.#...#.','..###.#'],
+  shield:['#######','#.....#','#..#..#','#.###.#','.#.#.#.','..#.#..','...#...'],
+  log:  ['#######','.......','#####..','.......','######.','.......','####...'],
+  gear: ['..#.#..','.#####.','##...##','.#...#.','##...##','.#####.','..#.#..'],
+  about:['..###..','.#...#.','#..#..#','#.....#','#..#..#','.#.#.#.','..###..'],
+  bell: ['...#...','..###..','.#####.','.#####.','.#####.','#######','.......','...#...'],
+  warn: ['.....#.....','....#.#....','....#.#....','...#.#.#...','...#.#.#...','..#..#..#..','..#.....#..','.#...#...#.','#.........#','###########'],
+  aL: ['..#','.##','###','.##','..#'], aR: ['#..','##.','###','##.','#..'],
+  ok: ['.###.','#####','#####','#####','.###.'],
+  k_personal: ['###....','#.#....','#.#####','#.##..#','###...#','..#####','.......'],
+  k_phone: ['.###.','.#.#.','.#.#.','.#.#.','.#.#.','.###.','..#..'].map(r => r + '..'),
+  k_computer: ['.#####.','.#...#.','.#...#.','.#####.','#######','.......','.......'],
+  k_home: ['...#...','..###..','.#####.','#######','.#...#.','.#.#.#.','.#####.'],
+  k_camera: ['.......','####...','#..###.','#..#.#.','####.#.','...###.','.......'],
+  k_tv: ['#######','#.....#','#.....#','#.....#','#######','..###..','.......'],
+  k_printer: ['.#####.','.#...#.','#######','#.....#','#######','.#####.','.......'],
+  k_router: ['.#...#.','..#.#..','...#...','#######','#.#.#.#','#######','.......'],
+  k_unknown: ['..###..','.#...#.','....#..','...#...','...#...','.......','...#...'],
+  up: ['..#..','.###.','#####'], dn: ['#####','.###.','..#..'], eq: ['#####','.....','#####'],
+  bt: ['..#..','..##.','#.#.#','.###.','#.#.#','..##.','..#..'],
+  t_deauth: ['#.....#','.#...#.','..#.#..','...#...','..#.#..','.#...#.','#.....#'],
+  t_twin: ['.......','###.###','#.#.#.#','#.#.#.#','###.###','.......','.......'],
+  t_pine: ['.#.#.#.','..###..','.#####.','#.#.#.#','.#.#.#.','#.#.#.#','.#####.'],
+  t_karma: ['#.#.#.#','.#.#.#.','..###..','...#...','...#...','...#...','..###..'],
+  t_spam: ['#######','.......','#######','.......','#######','.......','#######'],
+  t_sae: ['..###..','.#...#.','.#...#.','#######','#..#..#','#..#..#','#######'],
+  t_pwn: ['.#####.','#.....#','#.#.#.#','#.....#','#.###.#','#.....#','.#####.'],
+  check: ['......#','.....#.','#...#..','.#.#...','..#....'],
+};
+/* What Watch listens for. All WiFi, all stock Marauder commands. */
+const THREATS = [
+  { id: 'deauth', label: 'Deauth', head: 'ATTACK', cmd: 'sniffdeauth', what: ['Frames that kick', 'devices off WiFi.', ''] },
+  { id: 'twin', label: 'Evil twin', head: 'ATTACK', cmd: 'scan + our check', what: ['Your WiFi name from', 'a new radio, or open', 'instead of locked.'] },
+  { id: 'pine', label: 'Pineapple', head: 'ALERT', cmd: 'sniffpinescan', what: ['A WiFi Pineapple:', 'known maker codes', 'and how it acts.'] },
+  { id: 'karma', label: 'Fake hotspot', head: 'ATTACK', cmd: 'sniffmultissid', what: ['One radio answering', 'for many names to', 'catch phones.'] },
+  { id: 'spam', label: 'Beacon spam', head: 'ATTACK', cmd: 'sniffbeacon', what: ['A flood of made-up', 'network names.', ''] },
+  { id: 'sae', label: 'WPA3 flood', head: 'ATTACK', cmd: 'sniffsae', what: ['WPA3 join requests', 'flooding a router', 'to slow it down.'] },
+  { id: 'pwn', label: 'Pwnagotchi', head: 'ALERT', cmd: 'sniffpwn', what: ['A gadget that sits', 'and collects WiFi', 'handshakes.'] },
+];
+const TH = Object.fromEntries(THREATS.map(t => [t.id, t]));
+const watching = s => THREATS.filter(t => s.sel[t.id]);
+function alarmData(a, home) {
+  const net = home || 'MOVISTAR_0A1B';
+  switch (a.type) {
+    case 'deauth': return { tag: 'deauth ch' + a.ch, rows: [['Network', net], ['Kicked', '3 devices'], ['Frames', Math.floor(a.frames) + '  18/s']], note: 'Sender MAC is faked.' };
+    case 'twin': return { tag: 'evil twin', rows: [['Copies', net], ['Lock', 'Open, yours WPA2'], ['MAC', 'new, ch 11']], note: 'Don\'t join it.' };
+    case 'pine': return { tag: 'pineapple', rows: [['Maker', 'Hak5'], ['MAC', '02:13:37:A4:9D:12'], ['Names', '6 on ch 11']], note: 'WiFi Pineapple nearby.' };
+    case 'karma': return { tag: 'fake hotspot', rows: [['Names', '6 from 1 radio'], ['Latest', 'Starbucks WiFi'], ['Channel', '1']], note: 'Answers any name.' };
+    case 'spam': return { tag: 'beacon spam', rows: [['New names', '84 a minute'], ['Example', 'FREE WIFI 23'], ['Channel', '6']], note: 'Fake network flood.' };
+    case 'sae': return { tag: 'wpa3 flood', rows: [['Router', 'Vodafone-C3B1'], ['Frames', Math.floor(a.frames) + '  40/s'], ['Channel', '13']], note: 'Slows WPA3 routers.' };
+    default: return { tag: 'pwnagotchi', rows: [['Name', 'pwny'], ['Pwned', '27 handshakes'], ['Channel', '6']], note: 'Collects handshakes.' };
+  }
+}
+const MENU = [
+  { label: 'Find something', icon: 'find', go: 'kinds' },
+  { label: 'Watch for attacks', icon: 'shield', go: 'guard' },
+  { label: 'Attack log', icon: 'log', go: 'log' },
+  { label: 'Settings', icon: 'gear', go: 'settings' },
+  { label: 'About', icon: 'about', go: 'about' },
+];
+const KIND_NAMES = { personal: 'Phone/laptop', phone: 'Phone', computer: 'Laptop/PC', home: 'Smart home', camera: 'Camera', tv: 'TV', printer: 'Printer', router: 'Router', unknown: 'Network' };
+const NETS = [
+  ['MOVISTAR_0A1B', 'A4:9D:12:F0:1B:6C', 6, 'WPA2', -48, 4], ['Casa', '7C:2A:31:9E:04:D1', 1, 'WPA2', -55, 2],
+  ['DIRECT-HP Laser', '3C:E2:61:08:A7:12', 11, 'WPA2', -63, 0], ['(hidden)', 'F0:1B:6C:22:9A:30', 6, 'WPA2', -70, 1],
+  ['Vodafone-C3B1', '90:4D:4A:C3:B1:07', 13, 'WPA3', -74, 3], ['Cam_Garage', '24:0A:C4:5E:11:9B', 3, 'WPA2', -79, 0],
+  ['ESP_3C1E0A', '24:6F:28:3C:1E:0A', 1, 'Open', -84, 0],
+].map(([name, mac, ch, sec, rssi, cl]) => {
+  const kind = /^(MOVISTAR|Vodafone)/.test(name) ? 'router' : /^DIRECT-/.test(name) ? 'printer' : /^(ESP_|Cam_)/.test(name) ? 'home' : 'unknown';
+  return { name, mac, rssi, right: 'ch' + ch, ch, kind, info: [
+    ['Name', name], ['Type', kind === 'unknown' ? 'Network' : KIND_NAMES[kind] + '?'], ['MAC', mac], ['Lock', sec],
+    ['Channel', String(ch)], ['Devices', String(cl)], ['Signal', rssi + ' dBm'], ['Seen for', '12 min']] };
+});
+const DEVS = [
+  ['DA:A1:19:7C:2A:0E', null, 'personal', 'MOVISTAR_0A1B', -51, '2 min'],
+  ['A4:C3:F0:5D:21:7B', 'Intel', 'computer', 'Casa', -58, '14 min'],
+  ['B8:27:EB:41:0C:93', 'Raspberry Pi', 'computer', 'Casa', -60, '1 h'],
+  ['24:0A:C4:88:3F:12', 'Espressif', 'home', 'Casa', -66, '1 h'],
+  ['3C:2A:F4:09:E1:55', 'Brother', 'printer', 'MOVISTAR_0A1B', -69, '40 min'],
+  ['5E:31:F2:07:BB:64', null, 'personal', 'Vodafone-C3B1', -71, '5 min'],
+  ['F0:27:2D:19:E4:5A', 'Amazon', 'home', 'MOVISTAR_0A1B', -77, '1 h'],
+  ['34:3E:A4:6D:02:C8', 'Ring', 'camera', 'Vodafone-C3B1', -82, '1 h'],
+].map(([mac, maker, kind, on, rssi, seen]) => {
+  const kname = KIND_NAMES[kind], name = maker ? maker : 'Private';
+  return { name, mac, rssi, kind, right: mac.slice(-5), info: [
+    ['Type', kname + '?'], ['Maker', maker || 'Hidden'], ['MAC', mac], ['Address', maker ? 'Fixed' : 'Private'],
+    ['Network', on], ['Signal', rssi + ' dBm'], ['Seen for', seen], ['Packets', String(40 + ((rssi * -7) % 300))]] };
+});
+const KINDS = [
+  { id: 'net', label: 'WiFi networks', title: 'NETWORKS', one: 'NETWORK', busy: .85, items: NETS },
+  { id: 'dev', label: 'WiFi devices', title: 'WIFI DEVICES', one: 'DEVICE', busy: .45, items: DEVS },
+  { id: 'rogue', label: 'Rogue hotspots', title: 'ROGUE HOTSPOTS', one: 'HOTSPOT', busy: .85, items: [
+    { name: 'MOVISTAR_0A1B x2', mac: '02:13:37:A4:9D:12', rssi: -67, right: 'ch11', kind: 'router', info: [['Copies', 'MOVISTAR_0A1B'], ['MAC', '02:13:37:A4:9D:12'], ['Names', '6 from 1 radio'], ['Channel', '11']] } ] },
+  { id: 'cam', label: 'Cameras', title: 'CAMERAS', one: 'CAMERA', busy: .95, items: [
+    DEVS.find(d => d.kind === 'camera'),
+    { name: 'Cam_Garage', mac: '24:0A:C4:5E:11:9B', rssi: -79, right: 'ch3', kind: 'camera', info: [['Type', 'Camera? by name'], ['MAC', '24:0A:C4:5E:11:9B'], ['Lock', 'WPA2'], ['Channel', '3'], ['Signal', '-79 dBm']] },
+    { name: 'Tuya', mac: 'D8:1F:12:6A:C0:31', rssi: -73, right: 'C0:31', kind: 'camera', info: [['Type', 'Camera?'], ['Maker', 'Tuya'], ['MAC', 'D8:1F:12:6A:C0:31'], ['Network', 'Casa'], ['Signal', '-73 dBm'], ['Sending', 'video, steady']] },
+  ].sort((a, b) => b.rssi - a.rssi) },
+];
+const HOMES = ['Any network'].concat(NETS.filter(n => n.name[0] !== '(').map(n => n.name));
+const SETS = [
+  ['Sound', ['Clicks', 'Beeps', 'Off']],
+  ['Vibration', ['On', 'Off']],
+  ['Screen', ['Auto', 'Always on']],
+  ['Smoothing', ['Low', 'Medium', 'High']],
+  ['Deauth at', ['5/s', '10/s', '20/s']],
+  ['Channels', ['EU 1-13', 'US 1-11']],
+  ['Attack log', ['On', 'Off']],
+  ['Turn length', ['2 s', '5 s', '15 s']],
+];
+const TURN_MS = [2000, 5000, 15000];
+
+/* ---------- shared pieces ---------- */
+function header(g, title, right) { g.text(2, 8, title); if (right) g.text(126, 8, g.fit(right, 124 - g.tw(title) - 8), 's', 'r'); g.hl(0, 10, 128); }
+function button(g, pos, label) {
+  const tw = g.tw(label), w = tw + 13, x = pos === 'l' ? 0 : pos === 'r' ? 128 - w : 64 - (w >> 1);
+  g.box(x, 53, w, 11, 1); if (pos !== 'l') g.px(x, 53, 0); if (pos !== 'r') g.px(x + w - 1, 53, 0);
+  if (pos === 'r') { g.text(x + 3, 62, label, 's', 'l', 0); g.bmp(x + w - 6, 56, I.aR, 0); }
+  else { g.bmp(x + 3, 56, pos === 'l' ? I.aL : I.ok, 0); g.text(x + (pos === 'c' ? 10 : 9), 62, label, 's', 'l', 0); }
+}
+function bars(g, x, y, rssi, c) {
+  const lv = rssi >= -55 ? 4 : rssi >= -65 ? 3 : rssi >= -75 ? 2 : rssi >= -85 ? 1 : 0, hs = [2, 3, 5, 7];
+  for (let i = 0; i < 4; i++) { const h = hs[i]; if (i < lv) g.box(x + i * 3, y + 7 - h, 2, h, c); else g.hl(x + i * 3, y + 6, 2, c); }
+}
+function scrollbar(g, n, first, rows, y0, h) {
+  if (n <= rows) return;
+  for (let y = y0; y < y0 + h; y += 2) g.px(126, y);
+  const th = Math.max(4, Math.round(h * rows / n)), ty = y0 + Math.round((h - th) * first / (n - rows));
+  g.box(125, ty, 3, th);
+}
+function list(g, n, sel, rows, y0, rh, drawRow) {
+  const first = Math.max(0, Math.min(sel - 1, n - rows));
+  const wide = n <= rows ? 128 : 123;
+  for (let r = 0; r < rows && first + r < n; r++) {
+    const i = first + r, y = y0 + r * rh, on = i === sel;
+    if (on) g.rbox(0, y, wide, rh, 1);
+    drawRow(i, y, on ? 0 : 1, wide);
+  }
+  scrollbar(g, n, first, rows, y0, rows * rh);
+}
+const band = r => r == null ? 'QUIET' : r >= -50 ? 'HERE' : r >= -62 ? 'CLOSE' : r >= -75 ? 'NEAR' : 'FAR';
+const mmss = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const curKind = s => KINDS[s.kind];
+const curItem = s => curKind(s).items[s.idx[s.kind] || 0];
+
+/* ---------- screens ---------- */
+const DRAW = {
+  boot(g, s) {
+    g.bmp(8, 10, LOGO, 1, 2);
+    g.text(36, 17, 'WIFI');
+    g.text(35, 33, 'HUNTER', 'big');
+    const dots = '...'.slice(0, 1 + (Math.floor(s.t / 350) % 3));
+    g.text(64, 49, s.bootPhase === 'found' ? 'Board found' : 'Looking for board' + dots.padEnd(3, ' '), 's', 'c');
+    g.frame(24, 53, 80, 4); g.box(25, 54, Math.round(78 * Math.min(1, s.bootP)), 2);
+    g.text(2, 63, 'v0.1', 's');
+  },
+  noboard(g) {
+    g.bmp(2, 0, I.warn); g.text(17, 9, 'No ESP32 board', 'b'); g.hl(0, 12, 128);
+    g.text(2, 22, 'Seat the ESP32 board'); g.text(2, 31, 'on the top pins. It'); g.text(2, 40, 'must run Marauder.');
+    button(g, 'l', 'Exit'); button(g, 'c', 'Retry');
+  },
+  menu(g, s) {
+    header(g, 'WIFI HUNTER', 'board ok');
+    list(g, MENU.length, s.menu, 4, 12, 10, (i, y, c) => { const m = MENU[i]; g.bmp(3, y + 2, I[m.icon], c); g.text(14, y + 8, m.label, 's', 'l', c); });
+    g.hl(0, 53, 128);
+    g.text(2, 62, s.settings[5] === 0 ? 'ch 1-13' : 'ch 1-11'); g.text(126, 62, s.guardOn ? 'watching' : 'idle', 's', 'r');
+  },
+  kinds(g, s) {
+    header(g, 'FIND', 'what?');
+    list(g, KINDS.length, s.kind, 5, 12, 10, (i, y, c, w) => {
+      const k = KINDS[i]; g.text(3, y + 8, k.label, 's', 'l', c);
+      if (k.bt) g.bmp(w - 24, y + 2, I.bt, c);
+      g.text(w - 3, y + 8, String(k.items.length), 's', 'r', c);
+    });
+  },
+  items(g, s) {
+    const k = curKind(s), n = k.items.length;
+    header(g, k.title, g.tw(k.title + ' ' + n + ' found') <= 120 ? n + ' found' : String(n));
+    if (!n) { g.text(64, 28, 'None found', 'b', 'c'); g.text(64, 40, 'Still listening', 's', 'c'); return; }
+    list(g, n, s.idx[s.kind] || 0, 4, 12, 10, (i, y, c, w) => {
+      const it = k.items[i]; bars(g, 3, y + 1, it.rssi, c);
+      g.bmp(16, y + 2, I['k_' + (it.kind || 'unknown')] || I.k_unknown, c);
+      const rw = g.tw(it.right);
+      g.text(26, y + 8, g.fit(it.name, w - 35 - rw), 's', 'l', c); g.text(w - 3, y + 8, it.right, 's', 'r', c);
+    });
+    button(g, 'c', 'Track'); button(g, 'r', 'Info');
+  },
+  info(g, s) {
+    const k = curKind(s), it = curItem(s);
+    header(g, k.one, it.rssi + ' dBm');
+    const n = it.info.length, rows = 4, top = Math.max(0, Math.min(s.infoTop || 0, n - rows));
+    for (let j = 0; j < rows && top + j < n; j++) { const [a, v] = it.info[top + j], y = 20 + j * 8; const lw = g.text(2, y, a), vr = n > rows ? 121 : 126; g.text(vr, y, g.fit(v, vr - lw - 6), 's', 'r'); }
+    scrollbar(g, n, top, rows, 13, 33);
+    button(g, 'c', 'Track');
+  },
+  track(g, s) {
+    const atk = s.target && s.target.kind === 'attack';
+    header(g, 'TRACK', atk ? TH[s.target.type || 'deauth'].label + ' ch' + s.target.ch : (s.target ? s.target.name : ''));
+    const r = s.lost ? null : Math.round(s.rssi);
+    g.text(1, 31, r == null ? '--' : String(r), 'big');
+    g.text(2, 39, 'dBm');
+    g.text(2, 48, band(r), 'b');
+    const gx = 56, gy = 13, gw = 72, gh = 33; g.frame(gx, gy, gw, gh);
+    const yOf = v => gy + gh - 2 - Math.round((Math.max(-95, Math.min(-30, v)) + 95) / 65 * (gh - 4));
+    for (let x = gx + 2; x < gx + gw - 1; x += 4) g.px(x, yOf(-62));
+    const hist = s.hist; let prev = null;
+    for (let i = 0; i < hist.length && i < gw - 2; i++) {
+      const v = hist[hist.length - 1 - i], x = gx + gw - 2 - i;
+      if (v == null) { prev = null; continue; }
+      const y = yOf(v); if (prev) g.line(prev[0], prev[1], x, y); else g.px(x, y); prev = [x, y];
+    }
+    const frac = v => Math.max(0, Math.min(1, (v + 95) / 65));
+    g.frame(0, 50, 128, 6);
+    const fillW = r != null ? Math.round(126 * frac(r)) : 0;
+    if (fillW) g.box(1, 51, fillW, 4);
+    if (s.peak > -120) { const px = Math.min(126, 1 + Math.round(126 * frac(s.peak))); g.vl(px, 48, 10, 1); if (px <= fillW) g.vl(px, 51, 4, 0); }
+    if (s.lost) g.text(2, 63, 'No signal ' + Math.min(99, Math.floor((s.t - s.lastPkt) / 1000)) + 's');
+    else g.text(2, 63, 'Best ' + (s.peak > -120 ? Math.round(s.peak) : '--'));
+    const tr = s.lost ? 0 : s.trend, word = tr > 0 ? 'Warmer' : tr < 0 ? 'Colder' : 'Steady';
+    const ww = g.tw(word); g.text(126, 63, word, 's', 'r'); g.bmp(126 - ww - 7, 58, tr > 0 ? I.up : tr < 0 ? I.dn : I.eq);
+  },
+  guard(g, s) {
+    const tw = g.text(2, 8, 'WATCH');
+    if (Math.floor(s.t / 600) % 2 === 0) g.box(tw + 5, 3, 3, 3);
+    const home = s.home ? HOMES[s.home] : 'any WiFi';
+    g.text(126, 8, g.fit(home, 124 - tw - 14), 's', 'r'); g.hl(0, 10, 128);
+    const ws = watching(s);
+    list(g, ws.length, s.gsel, 4, 12, 10, (i, y, c, w) => {
+      const t = ws[i], n = Math.floor(s.th[t.id] || 0), hot = s.alarm && s.alarm.type === t.id;
+      g.bmp(3, y + 2, I['t_' + t.id], c); g.text(14, y + 8, t.label, 's', 'l', c);
+      const r = n ? String(n) : 'ok';
+      if (hot && Math.floor(s.t / 300) % 2 === 0) { const rw = g.tw(r) + 4; g.box(w - 3 - rw + 1, y + 1, rw, 8, c); g.text(w - 4, y + 8, r, 's', 'r', c ? 0 : 1); }
+      else g.text(w - 3, y + 8, r, 's', 'r', c);
+    });
+    g.hl(0, 53, 128);
+    const tn = turn(s); if (tn.turns && !s.alarm) g.box(0, 53, Math.max(1, Math.round(128 * tn.left)), 2);
+    const now = TH[listening(s)]; g.bmp(2, 56, I['t_' + now.id]); g.text(12, 63, ws.length === 1 ? 'Full time' : now.label);
+    g.text(126, 63, mmss((s.t - s.guardStart) / 1000), 's', 'r');
+  },
+  pick(g, s) {
+    header(g, 'YOUR WIFI', 'spots copies');
+    list(g, HOMES.length, s.psel, 4, 12, 10, (i, y, c, w) => {
+      if (i === (s.home || 0)) g.bmp(3, y + 3, I.check, c);
+      g.text(13, y + 8, g.fit(HOMES[i], w - 16), 's', 'l', c);
+    });
+    button(g, 'c', 'Pick');
+  },
+  choose(g, s) {
+    const n = watching(s).length;
+    header(g, 'LISTEN FOR', n === 1 ? 'full time' : n ? n + ' in turn' : 'pick one');
+    list(g, THREATS.length + 1, s.csel, 4, 12, 10, (i, y, c, w) => {
+      const on = i ? s.sel[THREATS[i - 1].id] : n === THREATS.length;
+      g.frame(3, y + 2, 7, 7, c); if (on) g.box(5, y + 4, 3, 3, c);
+      if (!i) { g.text(14, y + 8, 'All seven', 's', 'l', c); return; }
+      const t = THREATS[i - 1]; g.bmp(14, y + 2, I['t_' + t.id], c); g.text(24, y + 8, t.label, 's', 'l', c);
+    });
+    button(g, 'c', 'Tick'); if (n) button(g, 'r', 'Listen');
+  },
+  gdetail(g, s) {
+    const t = watching(s)[s.gsel], n = Math.floor(s.th[t.id] || 0);
+    g.bmp(2, 1, I['t_' + t.id]); const tw = g.text(12, 8, t.label.toUpperCase());
+    g.text(126, 8, g.fit(t.cmd, 124 - tw - 18), 's', 'r'); g.hl(0, 10, 128);
+    if (t.id === 'deauth') {
+      const nc = s.settings[5] === 0 ? 13 : 11, step = Math.floor(116 / nc), bw = step - 2, x0 = Math.round((128 - nc * step) / 2) + 1;
+      for (let i = 0; i < nc; i++) {
+        const h = Math.min(28, Math.round(s.dch[i] * 3)), x = x0 + i * step;
+        if (h) g.box(x, 44 - h, bw, h);
+        if ([0, 5, 10, nc - 1].includes(i)) g.text(x + (bw >> 1), 53, String(i + 1), 's', 'c');
+      }
+      g.hl(0, 44, 128);
+      if (n < 1) g.text(64, 30, 'All quiet', 's', 'c');
+    } else {
+      t.what.forEach((l, j) => l && g.text(2, 22 + j * 9, l));
+    }
+    g.text(2, 63, 'Seen ' + n); g.text(126, 63, 'last ' + (s.thLast[t.id] || 'never'), 's', 'r');
+  },
+  alarm(g, s) {
+    const a = s.alarm || { type: 'deauth', frames: 142, ch: 6 }, t = TH[a.type], d = alarmData(a, s.home ? HOMES[s.home] : null);
+    g.box(0, 0, 128, 12, 1); g.bmp(3, 2, I.bell, 0); g.text(13, 9, t.head, 'b', 'l', 0); g.text(125, 9, d.tag, 's', 'r', 0);
+    d.rows.forEach(([k, v], j) => { const y = 21 + j * 8, lw = g.text(2, y, k); g.text(126, y, g.fit(v, 124 - lw - 6), 's', 'r'); });
+    g.text(2, 47, d.note);
+    button(g, 'l', 'Mute'); button(g, 'c', 'Track');
+  },
+  log(g, s) {
+    header(g, 'ATTACK LOG', String(s.logList.length));
+    if (!s.logList.length) { g.text(64, 32, 'No attacks yet', 's', 'c'); return; }
+    list(g, s.logList.length, s.logIdx, 4, 12, 10, (i, y, c, w) => {
+      const e = s.logList[i]; g.bmp(3, y + 2, I['t_' + e.type], c);
+      const lw = g.text(13, y + 8, e.when, 's', 'l', c); g.text(w - 3, y + 8, g.fit(e.net, w - 22 - lw), 's', 'r', c);
+    });
+    g.hl(0, 53, 128); g.text(64, 62, 'Saved on the SD card', 's', 'c');
+  },
+  settings(g, s) {
+    header(g, 'SETTINGS', '');
+    list(g, SETS.length, s.set, 5, 12, 10, (i, y, c, w) => {
+      const [k, vals] = SETS[i], v = vals[s.settings[i]];
+      g.text(3, y + 8, k, 's', 'l', c);
+      const vr = w - 9; g.text(vr, y + 8, v, 's', 'r', c);
+      if (i === s.set) { g.bmp(vr - g.tw(v) - 5, y + 3, I.aL, c); g.bmp(vr + 3, y + 3, I.aR, c); }
+    });
+  },
+  about(g) {
+    header(g, 'ABOUT', 'v0.1');
+    ['Finds things by radio', 'signal strength. It', 'only listens, never', 'sends attacks.'].forEach((l, j) => g.text(2, 21 + j * 8, l));
+    g.hl(0, 53, 128); g.text(64, 62, 'Needs ESP32 + Marauder', 's', 'c');
+  },
+};
+
+const INFO = {
+  boot: ['Start-up', 'Checks that the ESP32 board answers and runs Marauder, then opens the menu. Takes about two seconds.', 'OK skips'],
+  noboard: ['Board not found', 'Shown when the board doesn’t answer within three seconds. It says what to check instead of sitting on a blank screen.', 'OK retries · ← exits'],
+  menu: ['Menu', 'Five plain entries. One finds things, one watches for attacks. The bottom line says whether watching is on.', '↑↓ choose · OK opens'],
+  kinds: ['What to find', 'Every kind of thing the WiFi board can hear, with how many are around right now. Room for more kinds later.', '↑↓ choose · OK opens · Back menu'],
+  items: ['Found list', 'Strongest first, names before addresses. The list keeps updating while it’s open. An empty kind says so and keeps listening.', 'OK tracks · → details · Back kinds'],
+  items_net: ['WiFi networks', 'Networks nearby, strongest first, by name. Hidden networks show as (hidden); the channel is on the right.', 'OK tracks · → details · Back kinds'],
+  items_dev: ['WiFi devices', 'Everything talking on WiFi, with an icon for its type: phone or laptop, laptop/PC, smart home, camera, printer, TV. The type is a guess from the maker. Phones and laptops hide their maker behind a private address, so they show as Private with the phone/laptop icon.', 'OK tracks · → details · Back kinds'],
+  items_rogue: ['Rogue hotspots', 'One radio sending many network names, or a copy of a name you know. Marauder spots them; WiFi Hunter walks you to them.', 'OK tracks · → details · Back kinds'],
+  info: ['Details', 'Everything WiFi Hunter knows about one target: type, maker, address, network, signal, how long it’s been around. Scroll for the full list.', '↑↓ scroll · OK tracks · Back list'],
+  track: ['Track', 'The big number is signal strength in dBm: closer to zero is stronger. The word goes FAR, NEAR, CLOSE, HERE. The graph shows the last 7 seconds; the tall mark on the bar is your best reading. The LED blinks faster as you close in.', 'OK resets best · Back list'],
+  lost: ['Track, signal lost', 'After 3 seconds without packets the number blanks out instead of showing a stale value. Idle devices go quiet often: wait, or move.', 'OK resets best · Back list'],
+  items_cam: ['Camera sweep', 'For a rental or a hotel room: devices whose maker makes cameras, plus networks named like cameras. A camera streaming video sends all the time, so it tracks smoothly. Walk to the strongest one.', 'OK tracks · → details · Back kinds'],
+  guard: ['Watch, taking turns', 'The kinds you ticked, each with a count, and “ok” while quiet. The board hears one kind at a time and takes turns, with deauth every other turn; the bottom line shows what it is listening for now, and the thick line above it runs down until the next turn. Top right is the WiFi you guard.', '↑↓ choose · OK details · ← change list · → your WiFi · Back stops'],
+  choose: ['Listen for', 'Tick what to listen for. One kind gets the board full time, with no blind spots. Tick several and Watch takes turns between them, with deauth every other turn. Turn length is in Settings. Your choice is remembered for next time.', '↑↓ choose · OK ticks · → listen · Back menu'],
+  guard_one: ['Watch, one kind', 'With one kind ticked the board never switches away, so nothing of that kind slips past. The bottom line says Full time.', '← change list · Back stops'],
+  pick: ['Your WiFi', 'Asked once, the first time you watch. WiFi Hunter remembers your network’s address and lock. The same name from another radio, or an open copy, raises an evil twin alarm. With Any network it still flags a name that shows up both locked and open.', '↑↓ choose · OK picks · Back skips'],
+  gdetail: ['One kind, in detail', 'What the attack looks like, the Marauder command that hears it, how often it was seen and when. For deauth, bars count frames per channel over the last 10 minutes; a few are normal when devices leave.', 'Back watch'],
+  alarm: ['Deauth alarm', 'Which network is hit, how many devices were kicked off and how fast. The sender address in these frames is faked, so WiFi Hunter tracks the frames’ own signal, which comes from the attacker’s radio.', 'OK tracks · ← mutes'],
+  alarm_twin: ['Evil twin alarm', 'Your network’s name from a new radio, open instead of locked. That’s how fake login pages catch people. Don’t join it; track it.', 'OK tracks · ← mutes'],
+  alarm_pine: ['Pineapple alert', 'Marauder spots a WiFi Pineapple from the maker codes Hak5 uses and from how it behaves. Not proof of an attack, but someone brought one.', 'OK tracks · ← mutes'],
+  alarm_karma: ['Fake hotspot alarm', 'One radio answering for many network names, so phones that remember “Starbucks WiFi” join it by themselves.', 'OK tracks · ← mutes'],
+  alarm_spam: ['Beacon spam alarm', 'Dozens of made-up network names a minute. Usually a prank gadget, sometimes cover for something else.', 'OK tracks · ← mutes'],
+  alarm_sae: ['WPA3 flood alarm', 'A flood of WPA3 join requests that slows a router to a crawl.', 'OK tracks · ← mutes'],
+  alarm_pwn: ['Pwnagotchi alert', 'A Pwnagotchi announces its name and how many handshakes it has collected. WiFi Hunter shows both and walks you to it.', 'OK tracks · ← mutes'],
+  attack: ['Track the attack', 'The Track screen, fed by the attack’s own frames. A deauth sender fakes its address, but the signal still comes from the attacker’s radio. Pineapples and fake hotspots use Marauder’s own fox hunt.', 'OK resets best · Back watch'],
+  log: ['Attack log', 'Every alarm, with its kind, time and network, saved on the SD card so you can show it to someone later. One short line per alarm.', '↑↓ scroll · Back menu'],
+  settings: ['Settings', 'Left and right change the value. EU 1-13 is right for Spain; US 1-11 for North America. Smoothing trades a calmer number for a slower one. Turn length sets how long Watch listens for each kind before switching: short turns notice sooner, long turns lose less time switching.', '↑↓ choose · ←→ change'],
+  about: ['About', 'Version, what WiFi Hunter needs, and the promise that it only listens.', 'Back menu'],
+};
+
+/* ---------- simulation ---------- */
+const now = () => performance.now();
+const st = {
+  screen: 'boot', t: 0, bootStart: now(), bootPhase: 'search', bootP: 0,
+  menu: 0, kind: 0, idx: {}, set: 0, logIdx: 0, from: 'items',
+  settings: [0, 0, 0, 1, 1, 0, 0, 1], target: null,
+  rssi: -80, hist: [], peak: -120, lastPkt: 0, lost: false, trend: 0,
+  dch: Array(13).fill(0), guardStart: 0, guardOn: false,
+  attackUntil: 0, alarm: null, atype: 'deauth',
+  home: 0, picked: false, psel: 0, gsel: 0, csel: 0, th: {}, thLast: {}, pickNext: 'choose',
+  sel: Object.fromEntries(THREATS.map(t => [t.id, true])),
+  logList: [ { when: '1 Dec 22:40', type: 'deauth', net: 'Casa' }, { when: '28 Nov 07:12', type: 'pine', net: 'Hak5 02:13:37' } ],
+};
+/* The board hears one kind at a time. Deauth gets every other turn; an attack in progress keeps the ear on it. */
+function ear(s) {
+  const ws = watching(s).map(t => t.id);
+  if (ws.length < 2 || !ws.includes('deauth')) return ws;
+  return ws.filter(id => id !== 'deauth').flatMap(id => ['deauth', id]);
+}
+function turn(s) {
+  const e = ear(s), L = TURN_MS[s.settings[7]], t = s.t - s.guardStart;
+  return { id: e.length ? e[Math.floor(t / L) % e.length] : 'deauth', left: 1 - (t % L) / L, turns: e.length > 1 };
+}
+function listening(s) { return s.alarm ? s.alarm.type : turn(s).id; }
+const ALARM_CH = { deauth: 6, twin: 11, pine: 11, karma: 1, spam: 6, sae: 13, pwn: 6 };
+const RATE = { deauth: 1.8, sae: 4, spam: 0.14 };
+function logNet(type, s) { return { pine: 'Hak5 02:13:37', karma: '6 names', spam: '84 a minute', sae: 'Vodafone-C3B1', pwn: 'pwny' }[type] || (s.home ? HOMES[s.home] : 'MOVISTAR_0A1B'); }
+const gauss = () => { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+const distEl = document.getElementById('dist'), distOut = document.getElementById('dist-out');
+const boardEl = document.getElementById('board'), atkBtn = document.getElementById('attack'), atkSel = document.getElementById('atype');
+const devEl = document.getElementById('device'), ledEl = document.getElementById('led');
+const attacking = () => st.t < st.attackUntil;
+
+function startTrack(target, from) {
+  Object.assign(st, { target, from, hist: [], peak: -120, rssi: -85, lastPkt: st.t, lost: false, trend: 0, screen: 'track' });
+}
+function trackCurrent() { const k = curKind(st), it = curItem(st); if (it) startTrack({ kind: k.id, busy: k.busy, name: it.name }, 'items'); }
+function stamp() { const d = new Date(); return d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' }) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const wrap = (v, n, d) => (v + d + n) % n;
+
+function press(k) {
+  const s = st, sc = s.screen;
+  if (sc === 'boot') { if (k === 'ok') s.bootStart = -1e9; }
+  else if (sc === 'noboard') { if (k === 'ok' || k === 'left' || k === 'back') { s.screen = 'boot'; s.bootStart = s.t; } }
+  else if (sc === 'menu') {
+    if (k === 'up' || k === 'down') s.menu = wrap(s.menu, MENU.length, k === 'up' ? -1 : 1);
+    else if (k === 'ok') {
+      const go = MENU[s.menu].go; s.screen = go;
+      if (go === 'guard') { s.csel = 0; s.pickNext = 'choose'; s.screen = s.picked ? 'choose' : 'pick'; s.psel = s.home; }
+    }
+    else if (k === 'back') { s.screen = 'boot'; s.bootStart = s.t; }
+  }
+  else if (sc === 'kinds') {
+    if (k === 'up' || k === 'down') s.kind = wrap(s.kind, KINDS.length, k === 'up' ? -1 : 1);
+    else if (k === 'ok' || k === 'right') s.screen = 'items';
+    else if (k === 'back') s.screen = 'menu';
+  }
+  else if (sc === 'items') {
+    const n = curKind(s).items.length;
+    if ((k === 'up' || k === 'down') && n) s.idx[s.kind] = wrap(s.idx[s.kind] || 0, n, k === 'up' ? -1 : 1);
+    else if (k === 'right' && n) { s.infoTop = 0; s.screen = 'info'; }
+    else if (k === 'ok' && n) trackCurrent();
+    else if (k === 'back' || k === 'left') s.screen = 'kinds';
+  }
+  else if (sc === 'info') {
+    const n = curItem(s).info.length;
+    if (k === 'down') s.infoTop = Math.min(Math.max(0, n - 4), (s.infoTop || 0) + 1);
+    else if (k === 'up') s.infoTop = Math.max(0, (s.infoTop || 0) - 1);
+    else if (k === 'ok') trackCurrent();
+    else if (k === 'back' || k === 'left') s.screen = 'items';
+  }
+  else if (sc === 'track') {
+    if (k === 'ok') s.peak = -120;
+    else if (k === 'back') s.screen = s.from;
+  }
+  else if (sc === 'guard') {
+    if (k === 'up' || k === 'down') s.gsel = wrap(s.gsel, THREATS.length, k === 'up' ? -1 : 1);
+    else if (k === 'ok') s.screen = 'gdetail';
+    else if (k === 'left') { s.guardOn = false; s.csel = 0; s.screen = 'choose'; }
+    else if (k === 'right') { s.psel = s.home; s.pickNext = 'guard'; s.screen = 'pick'; }
+    else if (k === 'back') { s.screen = 'menu'; s.guardOn = false; }
+  }
+  else if (sc === 'pick') {
+    if (k === 'up' || k === 'down') s.psel = wrap(s.psel, HOMES.length, k === 'up' ? -1 : 1);
+    else if (k === 'ok') { s.home = s.psel; s.picked = true; s.screen = s.pickNext; }
+    else if (k === 'back' || k === 'left') { s.picked = true; s.screen = s.pickNext; }
+  }
+  else if (sc === 'choose') {
+    if (k === 'up' || k === 'down') s.csel = wrap(s.csel, THREATS.length + 1, k === 'up' ? -1 : 1);
+    else if (k === 'ok') {
+      if (s.csel === 0) { const all = watching(s).length === THREATS.length; THREATS.forEach(t => { s.sel[t.id] = !all; }); }
+      else { const id = THREATS[s.csel - 1].id; s.sel[id] = !s.sel[id]; }
+    }
+    else if (k === 'right' && watching(s).length) { Object.assign(s, { guardOn: true, guardStart: s.t, th: {}, gsel: 0, screen: 'guard' }); s.dch.fill(0); }
+    else if (k === 'back') s.screen = 'menu';
+  }
+  else if (sc === 'gdetail') { if (k === 'back' || k === 'left') s.screen = 'guard'; }
+  else if (sc === 'alarm') {
+    if (k === 'ok') startTrack({ kind: 'attack', type: s.alarm.type, busy: 1, name: 'attack', ch: s.alarm.ch }, 'guard');
+    else if (k === 'left' || k === 'back') s.screen = 'guard';
+  }
+  else if (sc === 'log') {
+    const n = s.logList.length || 1;
+    if (k === 'up' || k === 'down') s.logIdx = wrap(s.logIdx, n, k === 'up' ? -1 : 1); else if (k === 'back') s.screen = 'menu';
+  }
+  else if (sc === 'settings') {
+    const vals = SETS[s.set][1];
+    if (k === 'up' || k === 'down') s.set = wrap(s.set, SETS.length, k === 'up' ? -1 : 1);
+    else if (k === 'left') s.settings[s.set] = wrap(s.settings[s.set], vals.length, -1);
+    else if (k === 'right' || k === 'ok') s.settings[s.set] = wrap(s.settings[s.set], vals.length, 1);
+    else if (k === 'back') s.screen = 'menu';
+  }
+  else if (sc === 'about') { if (k === 'back') s.screen = 'menu'; }
+  draw();
+}
+
+function tick() {
+  const s = st; s.t = now();
+  if (s.screen === 'boot') {
+    const e = s.t - s.bootStart; s.bootP = Math.min(1, e / 1800);
+    if (boardEl.checked) { s.bootPhase = e > 1300 ? 'found' : 'search'; if (e > 1800) s.screen = 'menu'; }
+    else { s.bootPhase = 'search'; s.bootP = Math.min(0.9, s.bootP); if (e > 3000) s.screen = 'noboard'; }
+  }
+  if (s.guardOn && s.screen !== 'track') {
+    if (s.sel.deauth && Math.random() < 0.006) { s.dch[[0, 5, 10][Math.floor(Math.random() * 3)]] += 1; s.th.deauth = (s.th.deauth || 0) + 1; }
+    if (attacking() && RATE[s.atype] && s.sel[s.atype]) { s.th[s.atype] = (s.th[s.atype] || 0) + RATE[s.atype]; if (s.atype === 'deauth') s.dch[5] += 1.8; }
+  }
+  if (attacking()) {
+    if (s.alarm) s.alarm.frames += RATE[s.alarm.type] || 0;
+    if (s.guardOn && !s.alarm && s.screen !== 'track' && s.sel[s.atype]) {
+      const ty = s.atype, hm = stamp();
+      s.alarm = { type: ty, frames: 0, ch: ALARM_CH[ty] };
+      if (!RATE[ty]) s.th[ty] = (s.th[ty] || 0) + 1;
+      s.thLast[ty] = hm.slice(-5); s.gsel = watching(s).findIndex(t => t.id === ty);
+      if (s.settings[6] === 0) s.logList.unshift({ when: hm, type: ty, net: logNet(ty, s) });
+      s.screen = 'alarm';
+      if (!reduce && s.settings[1] === 0) { devEl.classList.remove('shake'); void devEl.offsetWidth; devEl.classList.add('shake'); }
+    }
+  } else if (s.alarm && s.screen !== 'alarm') s.alarm = null;
+  atkBtn.disabled = attacking();
+  atkBtn.textContent = attacking() ? 'Attack running…' : 'Start a fake attack';
+
+  if (s.screen === 'track') {
+    const d = parseFloat(distEl.value), tg = s.target;
+    const busy = tg.kind === 'attack' ? (attacking() ? (RATE[tg.type] ? 1 : .7) : 0) : tg.busy;
+    if (Math.random() < busy) {
+      const raw = -38 - 26 * Math.log10(Math.max(0.3, d)) + gauss() * 3.2 - (Math.random() < 0.06 ? 8 : 0);
+      const a = [0.6, 0.35, 0.18][s.settings[3]];
+      s.rssi = s.lastPkt && !s.lost && s.hist.length ? s.rssi + (raw - s.rssi) * a : raw;
+      s.lastPkt = s.t; s.lost = false; s.peak = Math.max(s.peak, s.rssi);
+    } else if (s.t - s.lastPkt > 3000) s.lost = true;
+    s.hist.push(s.lost ? null : s.rssi); if (s.hist.length > 70) s.hist.shift();
+    const h = s.hist.filter(v => v != null);
+    if (h.length > 24) {
+      const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+      const diff = avg(h.slice(-8)) - avg(h.slice(-24, -8)); s.trend = diff > 1.5 ? 1 : diff < -1.5 ? -1 : 0;
+    }
+  }
+  draw(); led();
+}
+
+function led() {
+  const s = st, t = s.t; let cls = '';
+  if (s.screen === 'alarm') cls = Math.floor(t / 200) % 2 ? 'on-r' : '';
+  else if (s.screen === 'track' && !s.lost) { const per = Math.max(90, Math.min(1200, (-s.rssi - 35) * 26)); cls = (t % per) < 70 ? 'on-g' : ''; }
+  else if (s.guardOn) cls = (t % 2000) < 80 ? 'on-b' : '';
+  ledEl.className = 'led' + (cls ? ' ' + cls : '');
+}
+
+const lcd = new G(document.getElementById('lcd'));
+const nameEl = document.getElementById('now-name'), textEl = document.getElementById('now-text'), keysEl = document.getElementById('now-keys');
+let lastInfo = '';
+function infoId(s) {
+  if (s.screen === 'track') return s.target && s.target.kind === 'attack' ? 'attack' : s.lost ? 'lost' : 'track';
+  if (s.screen === 'items') { const id = 'items_' + curKind(s).id; return INFO[id] ? id : 'items'; }
+  if (s.screen === 'guard' && watching(s).length === 1) return 'guard_one';
+  if (s.screen === 'alarm' && s.alarm && INFO['alarm_' + s.alarm.type]) return 'alarm_' + s.alarm.type;
+  return s.screen;
+}
+function draw() {
+  lcd.clear(); DRAW[st.screen](lcd, st); lcd.flush();
+  const id = infoId(st);
+  if (id !== lastInfo) { lastInfo = id; const [n, t, k] = INFO[id]; nameEl.textContent = n; textEl.textContent = t; keysEl.textContent = k; }
+}
+
+/* ---------- input ---------- */
+document.querySelectorAll('.keys button').forEach(b => b.addEventListener('click', () => { press(b.dataset.k); devEl.focus({ preventScroll: true }); }));
+const KEYMAP = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', ' ': 'ok', Escape: 'back', Backspace: 'back' };
+devEl.addEventListener('keydown', e => {
+  const k = KEYMAP[e.key]; if (!k) return; e.preventDefault(); press(k);
+  const b = devEl.querySelector('[data-k="' + k + '"]'); if (b) { b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 110); }
+});
+distEl.addEventListener('input', () => { distOut.value = distEl.value.replace('.0', '') + ' m'; });
+atkBtn.addEventListener('click', () => { st.atype = atkSel.value; st.attackUntil = now() + 25000; st.alarm = null; });
+boardEl.addEventListener('change', () => { st.screen = 'boot'; st.bootStart = now(); st.guardOn = false; });
+
+/* ---------- screen catalogue ---------- */
+function sample(over) {
+  const hist = []; for (let i = 0; i < 70; i++) hist.push(-78 + i * 0.42 + Math.sin(i * 0.9) * 2.6 + (i % 7 === 3 ? -4 : 0));
+  return Object.assign({}, st, {
+    t: 133000, bootStart: 0, bootPhase: 'found', bootP: 0.85, menu: 0, kind: 0, idx: { 0: 1, 1: 0 }, set: 3, logIdx: 0,
+    settings: [0, 0, 0, 1, 1, 0, 0, 1], target: { kind: 'net', name: 'MOVISTAR_0A1B' }, rssi: -47, hist, peak: -44, lastPkt: 130000, lost: false, trend: 1,
+    dch: [2, 0, 0, 0, 0, 3, 0, 0, 0, 0, 1, 0, 0], guardStart: 0, guardOn: false,
+    home: 1, picked: true, psel: 1, gsel: 0, th: { deauth: 6, pine: 1 }, thLast: { deauth: '21:14', pine: '18:02' },
+    alarm: { type: 'deauth', frames: 142, ch: 6 },
+    logList: [ { when: '5 Dec 21:14', type: 'deauth', net: 'MOVISTAR_0A1B' }, { when: '5 Dec 18:02', type: 'pine', net: 'Hak5 02:13:37' }, { when: '1 Dec 22:40', type: 'twin', net: 'Casa' }, { when: '28 Nov 07:12', type: 'pwn', net: 'pwny' } ],
+  }, over);
+}
+const lostHist = () => { const h = []; for (let i = 0; i < 70; i++) h.push(i < 40 ? -66 + Math.sin(i * 0.8) * 3 : null); return h; };
+const GROUPS = [
+  ['Start', 'opening the app', [['boot', 'boot', {}], ['noboard', 'noboard', {}], ['menu', 'menu', {}]]],
+  ['Find', 'picking a target', [['kinds', 'kinds', { kind: 1 }], ['items_net', 'items', { kind: 0 }], ['items_dev', 'items', { kind: 1 }], ['items_cam', 'items', { kind: 3, idx: { 3: 0 } }], ['items_rogue', 'items', { kind: 2 }], ['info', 'info', { kind: 1, idx: { 0: 1, 1: 1 } }]]],
+  ['Track', 'walking it down', [['track', 'track', {}], ['lost', 'track', { lost: true, hist: lostHist(), t: 134500, lastPkt: 130000, peak: -63 }], ['attack', 'track', { target: { kind: 'attack', type: 'deauth', name: 'attack', ch: 6 }, rssi: -58, peak: -55, trend: 0 }]]],
+  ['Watch', 'guarding your WiFi', [['pick', 'pick', {}], ['choose', 'choose', { csel: 3, sel: { deauth: true, twin: true, pine: true, karma: true } }], ['guard', 'guard', { alarm: null, sel: { deauth: true, twin: true, pine: true, karma: true } }], ['guard_one', 'guard', { alarm: null, sel: { pine: true }, th: { pine: 1 } }], ['gdetail', 'gdetail', {}], ['alarm', 'alarm', {}]]],
+  ['Alarms', 'every kind can be hunted', [['alarm_twin', 'alarm', { alarm: { type: 'twin', ch: 11 } }], ['alarm_pine', 'alarm', { alarm: { type: 'pine', ch: 11 } }], ['alarm_karma', 'alarm', { alarm: { type: 'karma', ch: 1 } }], ['alarm_spam', 'alarm', { alarm: { type: 'spam', ch: 6 } }], ['alarm_sae', 'alarm', { alarm: { type: 'sae', ch: 13, frames: 230 } }], ['alarm_pwn', 'alarm', { alarm: { type: 'pwn', ch: 6 } }]]],
+  ['Keep', 'log, settings, version', [['log', 'log', {}], ['settings', 'settings', {}], ['about', 'about', {}]]],
+];
+const flow = document.getElementById('flow');
+const gallery = [];
+GROUPS.forEach(([title, sub, items]) => {
+  const grp = document.createElement('div'); grp.className = 'group';
+  grp.innerHTML = '<div class="group-head"><h3></h3><span></span></div><div class="shots"></div>';
+  grp.querySelector('h3').textContent = title; grp.querySelector('span').textContent = sub;
+  const shots = grp.querySelector('.shots');
+  items.forEach(([id, screen, over]) => {
+    const [n, t, k] = INFO[id];
+    const fig = document.createElement('figure'); fig.className = 'shot';
+    fig.innerHTML = '<div class="lcdwrap"><canvas width="128" height="64"></canvas></div><h4></h4><p></p><p class="keyline"></p>';
+    fig.querySelector('canvas').setAttribute('aria-label', n + ' screen');
+    fig.querySelector('h4').textContent = n; fig.querySelector('p').textContent = t; fig.querySelector('.keyline').textContent = k;
+    shots.appendChild(fig); gallery.push([fig.querySelector('canvas'), screen, over]);
+  });
+  flow.appendChild(grp);
+});
+function drawGallery() { gallery.forEach(([cv, screen, over]) => { const g = new G(cv); DRAW[screen](g, sample(over)); g.flush(); }); }
+
+/* ---------- start once the pixel font is in ---------- */
+const fontLoad = Promise.all(Object.values(FONTS).map(f => document.fonts.load(f, 'HUNTER')));
+Promise.race([fontLoad, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(() => {
+  cache.clear(); st.bootStart = now(); drawGallery(); tick(); setInterval(tick, 100);
+});
+})();
+</script>
