@@ -2,8 +2,8 @@
 # The app itself is built with uFBT: make fap
 CC ?= gcc
 CFLAGS = -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer
-CORE = core/marauder.c core/signal.c core/watch.c core/classify.c core/makers_gen.c core/guard.c
-TESTS = marauder signal watch classify guard
+CORE = core/marauder.c core/signal.c core/watch.c core/classify.c core/makers_gen.c core/guard.c core/found.c
+TESTS = marauder signal watch classify guard found
 UFBT = UFBT_HOME=$(CURDIR)/.ufbt .venv/bin/ufbt
 
 .PHONY: test fap clean check

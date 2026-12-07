@@ -16,7 +16,7 @@ Find a WiFi network, device or rogue hotspot by walking toward its signal. Pick 
 
 ## What it does
 
-- **Find something**: scans for 8 seconds, then lists networks, devices (with maker and kind, e.g. camera, printer, phone/laptop), cameras and rogue hotspots. OK starts tracking, → shows details.
+- **Find something**: scans for 15 seconds, then lists networks, devices (with maker and kind, e.g. camera, printer, phone/laptop), cameras and rogue hotspots. OK starts tracking, → shows details. Each new scan adds to the lists: what was heard again gets its new signal, and what wasn't stays for 10 minutes, shown with how long ago it was seen (e.g. 3m). Scan again a few times to catch quiet devices.
 - **Track**: FAR / NEAR / CLOSE / HERE, signal in dBm, a meter, a short graph and your best reading (OK resets it). The LED blinks and the speaker clicks faster as you get closer; a short buzz when you reach HERE.
 - **Watch for attacks**: tick what to listen for: deauth floods, evil twins of your WiFi, WiFi Pineapples, fake hotspots (one radio, many names), beacon spam, WPA3 floods and Pwnagotchis. One kind gets the board full time; several take turns (2, 5 or 15 s, Settings), with deauth every other turn. An alarm buzzes, shows what was heard and is saved to apps_data/wifi_hunter/attacks.log on the SD card. Most alarms can turn into a hunt for the radio behind them.
 - **Your WiFi** (Settings): pick your network once so evil twins can be told apart from your own access points. If you have a second access point, press → (Mine) on its alarm.

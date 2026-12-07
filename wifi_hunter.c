@@ -20,15 +20,15 @@
 #include "core/signal.h"
 #include "core/guard.h"
 #include "core/classify.h"
+#include "core/found.h"
 
 #define VERSION "0.1"
 #define BAUD 115200
 #define TICK_MS 50
-#define SCAN_MS 8000
+#define SCAN_MS 15000
 #define ROGUE_MS 6000
 #define SCAN_STALE_MS 120000
-#define MAX_NETS 40
-#define MAX_DEVS 48
+#define MAX_NETS FOUND_NETS
 #define MAX_ROGUES 16
 #define LOG_LINES 40
 #define LOG_PATH APP_DATA_PATH("attacks.log")
@@ -36,23 +36,6 @@
 #define OUI_PATH APP_ASSETS_PATH("oui.bin")
 
 /* ---------- data ---------- */
-
-typedef struct {
-    int index; /* Marauder's list -a index */
-    int ch;
-    int rssi;
-    char essid[MR_ESSID_MAX];
-    uint8_t bssid[6];
-    bool has_bssid;
-    uint8_t devices;
-} Net;
-
-typedef struct {
-    int ap;    /* list -a index of its network */
-    int index; /* list -c station index */
-    uint8_t mac[6];
-    DevInfo info;
-} Dev;
 
 typedef struct {
     AtkKind kind; /* AtkTwin, AtkPine or AtkKarma */
@@ -169,10 +152,7 @@ typedef struct {
     /* scan results */
     MrBeacon scan_aps[MAX_NETS];
     uint8_t scan_ap_count;
-    Net nets[MAX_NETS];
-    uint8_t net_count;
-    Dev devs[MAX_DEVS];
-    uint8_t dev_count;
+    Found found; /* networks and devices from every scan, merged */
     int8_t cur_ap; /* list -c: network the next stations belong to */
     uint32_t scanned_at;
     bool scanned;
@@ -512,8 +492,8 @@ static void classify_all(App* app) {
     File* f = storage_file_alloc(app->storage);
     uint32_t count = 0;
     if(storage_file_open(f, OUI_PATH, FSAM_READ, FSOM_OPEN_EXISTING)) count = storage_file_size(f) / OUI_REC;
-    for(int i = 0; i < app->dev_count; i++)
-        classify_device(app->devs[i].mac, count ? oui_read : NULL, f, count, &app->devs[i].info);
+    for(int i = 0; i < app->found.dev_count; i++)
+        classify_device(app->found.devs[i].mac, count ? oui_read : NULL, f, count, &app->found.devs[i].info);
     storage_file_close(f);
     storage_file_free(f);
 }
@@ -529,12 +509,6 @@ static const char* maker_of(App* app, const uint8_t mac[6], DevInfo* out) {
 }
 
 /* ---------- what the board says ---------- */
-
-static const Net* net_by_index(const App* app, int index) {
-    for(int i = 0; i < app->net_count; i++)
-        if(app->nets[i].index == index) return &app->nets[i];
-    return NULL;
-}
 
 static void add_rogue(App* app, AtkKind kind, const uint8_t mac[6], int ch, int rssi, const char* name) {
     for(int i = 0; i < app->rogue_count; i++) {
@@ -581,34 +555,35 @@ static void on_line(const char* line, void* ctx) {
     }
     case RxListA: {
         MrAp a;
-        if(app->net_count < MAX_NETS && mr_parse_ap(line, &a)) {
-            Net* n = &app->nets[app->net_count++];
-            memset(n, 0, sizeof(*n));
-            n->index = a.index;
-            n->ch = a.ch;
-            n->rssi = a.rssi;
+        if(mr_parse_ap(line, &a)) {
+            Net n;
+            memset(&n, 0, sizeof(n));
+            n.index = a.index;
+            n.ch = a.ch;
+            n.rssi = a.rssi;
             uint8_t m[6];
             if(strlen(a.essid) == 17 && mr_parse_mac(a.essid, m)) {
-                memcpy(n->bssid, m, 6); /* hidden network: Marauder names it by its address */
-                n->has_bssid = true;
+                memcpy(n.bssid, m, 6); /* hidden network: Marauder names it by its address */
+                n.has_bssid = true;
             } else {
-                strcpy(n->essid, a.essid);
+                strcpy(n.essid, a.essid);
             }
             /* address from the scan lines: same order, check the name */
-            if(!n->has_bssid) {
+            if(!n.has_bssid) {
                 const MrBeacon* s = (a.index < app->scan_ap_count) ? &app->scan_aps[a.index] : NULL;
-                if(s && strcmp(s->essid, n->essid) == 0) {
-                    memcpy(n->bssid, s->bssid, 6);
-                    n->has_bssid = true;
+                if(s && strcmp(s->essid, n.essid) == 0) {
+                    memcpy(n.bssid, s->bssid, 6);
+                    n.has_bssid = true;
                 } else {
                     for(int i = 0; i < app->scan_ap_count; i++)
-                        if(!strcmp(app->scan_aps[i].essid, n->essid) && app->scan_aps[i].ch == n->ch) {
-                            memcpy(n->bssid, app->scan_aps[i].bssid, 6);
-                            n->has_bssid = true;
+                        if(!strcmp(app->scan_aps[i].essid, n.essid) && app->scan_aps[i].ch == n.ch) {
+                            memcpy(n.bssid, app->scan_aps[i].bssid, 6);
+                            n.has_bssid = true;
                             break;
                         }
                 }
             }
+            found_net(&app->found, &n, now);
         }
         break;
     }
@@ -619,14 +594,7 @@ static void on_line(const char* line, void* ctx) {
         if(mr_parse_sta_header(line, &ap)) app->cur_ap = (int8_t)(ap < 127 ? ap : -1);
         else if(app->cur_ap >= 0 && mr_parse_sta(line, &sta, mac, &sel)) {
             if(mac[0] & 0x01) break; /* multicast/broadcast: not a device */
-            if(app->dev_count >= MAX_DEVS) break;
-            Dev* d = &app->devs[app->dev_count++];
-            memset(d, 0, sizeof(*d));
-            d->ap = app->cur_ap;
-            d->index = sta;
-            memcpy(d->mac, mac, 6);
-            for(int i = 0; i < app->net_count; i++)
-                if(app->nets[i].index == app->cur_ap && app->nets[i].devices < 255) app->nets[i].devices++;
+            found_dev(&app->found, mac, app->cur_ap, sta, now);
         }
         break;
     }
@@ -684,8 +652,7 @@ static void board_check(App* app) {
 static void start_scan(App* app, AfterScan after) {
     app->after_scan = after;
     app->scan_ap_count = 0;
-    app->net_count = 0;
-    app->dev_count = 0;
+    found_begin(&app->found); /* keep what earlier scans found; this one refreshes it */
     app->cur_ap = -1;
     job_stop_first(app);
     job_add(app, "scanall", SCAN_MS, RxScan);
@@ -720,7 +687,7 @@ static void start_rogue_scan(App* app) {
 static void start_info(App* app, const Net* n) {
     memset(&app->info, 0, sizeof(app->info));
     app->info_ok = false;
-    if(!n) return; /* never "info -a" on an empty list: it crashes Marauder */
+    if(!n || !found_fresh_net(n)) return; /* never "info -a" on an empty list (crashes Marauder) or an old index */
     char cmd[24];
     snprintf(cmd, sizeof(cmd), "info -a %d", n->index);
     job_stop_first(app);
@@ -834,6 +801,7 @@ static void on_job_done(App* app) {
     case DoneScan:
         app->scanned = true;
         app->scanned_at = furi_get_tick();
+        found_end(&app->found, app->scanned_at);
         classify_all(app);
         if(app->after_scan == AfterScanPick) {
             app->list_sel = 0;
@@ -1004,22 +972,22 @@ static void draw_busy(Canvas* c, App* app) {
 
 static int count_cams(const App* app) {
     int n = 0;
-    for(int i = 0; i < app->dev_count; i++)
-        if(app->devs[i].info.kind == KindCamera) n++;
+    for(int i = 0; i < app->found.dev_count; i++)
+        if(app->found.devs[i].info.kind == KindCamera) n++;
     return n;
 }
 
 static void find_row(App* app, int i, char* l, size_t lc, char* r, size_t rc) {
     static const char* const items[] = {"Networks", "Devices", "Cameras", "Rogue hotspots", "Scan again"};
     snprintf(l, lc, "%s", items[i]);
-    if(i == 0) snprintf(r, rc, "%u", app->net_count);
-    if(i == 1) snprintf(r, rc, "%u", app->dev_count);
+    if(i == 0) snprintf(r, rc, "%u", app->found.net_count);
+    if(i == 1) snprintf(r, rc, "%u", app->found.dev_count);
     if(i == 2) snprintf(r, rc, "%d", count_cams(app));
 }
 
 static int cam_index(const App* app, int n) {
-    for(int i = 0; i < app->dev_count; i++)
-        if(app->devs[i].info.kind == KindCamera && n-- == 0) return i;
+    for(int i = 0; i < app->found.dev_count; i++)
+        if(app->found.devs[i].info.kind == KindCamera && n-- == 0) return i;
     return -1;
 }
 
@@ -1035,12 +1003,37 @@ static void dev_label(App* app, const Dev* d, char* l, size_t lc) {
     UNUSED(app);
 }
 
+/* How long ago an entry not heard in the latest scan was last seen: "3m". */
+static void age_str(char* r, size_t rc, uint32_t seen) {
+    uint32_t min = (furi_get_tick() - seen) / 60000;
+    if(min < 1) snprintf(r, rc, "<1m");
+    else snprintf(r, rc, "%lum", (unsigned long)min);
+}
+
+/* Can the selected entry be tracked? Devices need the indexes of the latest
+ * scan (foxhunt); networks heard before can be followed by their beacons. */
+static bool selected_trackable(App* app) {
+    switch(app->list_kind) {
+    case ListNets:
+        if(!app->found.net_count) return false;
+        return found_fresh_net(&app->found.nets[app->list_sel]) || app->found.nets[app->list_sel].has_bssid;
+    case ListDevs:
+    case ListCams: {
+        int k = app->list_kind == ListCams ? cam_index(app, app->list_sel) : app->list_sel;
+        return k >= 0 && k < app->found.dev_count && found_fresh_dev(&app->found.devs[k]);
+    }
+    case ListRogues:
+        return app->rogue_count > 0;
+    }
+    return false;
+}
+
 static int list_count(const App* app) {
     switch(app->list_kind) {
     case ListNets:
-        return app->net_count;
+        return app->found.net_count;
     case ListDevs:
-        return app->dev_count;
+        return app->found.dev_count;
     case ListCams:
         return count_cams(app);
     case ListRogues:
@@ -1053,19 +1046,21 @@ static void list_row(App* app, int i, char* l, size_t lc, char* r, size_t rc) {
     char name[MR_ESSID_MAX];
     switch(app->list_kind) {
     case ListNets: {
-        const Net* n = &app->nets[i];
+        const Net* n = &app->found.nets[i];
         snprintf(l, lc, "%s", net_label(n, name, sizeof(name)));
-        snprintf(r, rc, "%d", n->rssi);
+        if(found_fresh_net(n)) snprintf(r, rc, "%d", n->rssi);
+        else age_str(r, rc, n->seen);
         break;
     }
     case ListDevs:
     case ListCams: {
         int k = app->list_kind == ListCams ? cam_index(app, i) : i;
         if(k < 0) return;
-        const Dev* d = &app->devs[k];
+        const Dev* d = &app->found.devs[k];
         dev_label(app, d, l, lc);
-        const Net* n = net_by_index(app, d->ap);
-        if(n) snprintf(r, rc, "%d", n->rssi);
+        const Net* n = found_net_of(&app->found, d);
+        if(!found_fresh_dev(d)) age_str(r, rc, d->seen);
+        else if(n) snprintf(r, rc, "%d", n->rssi);
         break;
     }
     case ListRogues: {
@@ -1087,35 +1082,51 @@ static void draw_details(Canvas* c, App* app) {
     char a[40], b[40], m[18];
     canvas_set_font(c, FontSecondary);
     if(app->list_kind == ListNets) {
-        const Net* n = &app->nets[app->list_sel];
+        const Net* n = &app->found.nets[app->list_sel];
         draw_header(c, net_label(n, a, sizeof(a)), NULL);
         if(n->has_bssid) mac_str(m, n->bssid);
         else snprintf(m, sizeof(m), "?");
         canvas_draw_str(c, 2, 22, m);
         snprintf(b, sizeof(b), "Ch %d   %d dBm   %s", n->ch, app->info_ok ? app->info.rssi : n->rssi,
-                 app->info_ok && app->info.security[0] ? app->info.security : (app->info_ok ? "Open" : "..."));
+                 app->info_ok && app->info.security[0] ? app->info.security :
+                 app->info_ok                          ? "Open" :
+                 found_fresh_net(n)                    ? "..." :
+                                                         "?");
         canvas_draw_str(c, 2, 32, b);
         const char* maker = app->info_ok && app->info.brand[0] ? app->info.brand : app->detail_maker;
         snprintf(b, sizeof(b), "Maker: %s", maker ? maker : "unknown");
         canvas_draw_str(c, 2, 42, b);
-        snprintf(b, sizeof(b), "Devices seen: %u", n->devices);
+        if(found_fresh_net(n)) {
+            snprintf(b, sizeof(b), "Devices seen: %u", n->devices);
+        } else {
+            char ago[8];
+            age_str(ago, sizeof(ago), n->seen);
+            snprintf(b, sizeof(b), "Devices: %u  seen %s ago", n->devices, ago);
+        }
         canvas_draw_str(c, 2, 52, b);
     } else {
         int k = app->list_kind == ListCams ? cam_index(app, app->list_sel) : app->list_sel;
         if(k < 0) return;
-        const Dev* d = &app->devs[k];
+        const Dev* d = &app->found.devs[k];
         draw_header(c, kind_name(d->info.kind), NULL);
         mac_str(m, d->mac);
         canvas_draw_str(c, 2, 22, m);
         snprintf(b, sizeof(b), "Maker: %s",
                  d->info.maker ? d->info.maker : d->info.random ? "hidden (private address)" : "unknown");
         canvas_draw_str(c, 2, 32, b);
-        const Net* n = net_by_index(app, d->ap);
+        const Net* n = found_net_of(&app->found, d);
         snprintf(a, sizeof(a), "On: %s", n ? net_label(n, b, sizeof(b)) : "?");
         canvas_draw_str(c, 2, 42, a);
-        canvas_draw_str(c, 2, 52, "Kind is a guess from maker");
+        if(found_fresh_dev(d)) {
+            canvas_draw_str(c, 2, 52, "Kind is a guess from maker");
+        } else {
+            char ago[8];
+            age_str(ago, sizeof(ago), d->seen);
+            snprintf(b, sizeof(b), "Seen %s ago: rescan to track", ago);
+            canvas_draw_str(c, 2, 52, b);
+        }
     }
-    elements_button_center(c, "Track");
+    if(selected_trackable(app)) elements_button_center(c, "Track");
 }
 
 static void draw_track(Canvas* c, App* app) {
@@ -1342,7 +1353,8 @@ static void draw_cb(Canvas* c, void* ctx) {
         draw_rows(c, app, 5, app->find_sel, find_row);
         break;
     case ScreenList:
-        draw_header(c, list_title(app->list_kind), "OK track");
+        draw_header(c, list_title(app->list_kind),
+                    list_count(app) && !selected_trackable(app) ? "rescan" : "OK track");
         draw_rows(c, app, list_count(app), app->list_sel, list_row);
         break;
     case ScreenDetails:
@@ -1371,7 +1383,7 @@ static void draw_cb(Canvas* c, void* ctx) {
         break;
     case ScreenPickWifi:
         draw_header(c, "Your WiFi", "OK pick");
-        draw_rows(c, app, app->net_count, app->list_sel, list_row);
+        draw_rows(c, app, app->found.net_count, app->list_sel, list_row);
         break;
     case ScreenAbout:
         draw_about(c);
@@ -1404,19 +1416,25 @@ static void track_selected(App* app) {
     app->back_to = ScreenList;
     switch(app->list_kind) {
     case ListNets: {
-        if(!app->net_count) return;
-        const Net* n = &app->nets[app->list_sel];
-        char cmd[24];
-        snprintf(cmd, sizeof(cmd), "foxhunt -w %d", n->index);
+        if(!app->found.net_count) return;
+        const Net* n = &app->found.nets[app->list_sel];
         snprintf(sub, sizeof(sub), "ch %d", n->ch);
-        track_fox(app, cmd, net_label(n, name, sizeof(name)), sub);
+        if(found_fresh_net(n)) {
+            char cmd[24];
+            snprintf(cmd, sizeof(cmd), "foxhunt -w %d", n->index);
+            track_fox(app, cmd, net_label(n, name, sizeof(name)), sub);
+        } else if(n->has_bssid) {
+            /* not in Marauder's latest list: follow its beacons on its channel */
+            track_on_channel(app, TrackBeacon, n->bssid, n->ch, net_label(n, name, sizeof(name)), sub);
+        }
         break;
     }
     case ListDevs:
     case ListCams: {
         int k = app->list_kind == ListCams ? cam_index(app, app->list_sel) : app->list_sel;
-        if(k < 0 || k >= app->dev_count) return;
-        const Dev* d = &app->devs[k];
+        if(k < 0 || k >= app->found.dev_count) return;
+        const Dev* d = &app->found.devs[k];
+        if(!found_fresh_dev(d)) return; /* old station index: rescan first */
         char cmd[32];
         snprintf(cmd, sizeof(cmd), "foxhunt -s %d %d", d->ap, d->index);
         dev_label(app, d, name, sizeof(name));
@@ -1510,7 +1528,7 @@ static void handle_key(App* app, const InputEvent* e) {
         if(k == InputKeyOk) track_selected(app);
         if(k == InputKeyRight && list_count(app) && app->list_kind != ListRogues) {
             if(app->list_kind == ListNets) {
-                const Net* n = &app->nets[app->list_sel];
+                const Net* n = &app->found.nets[app->list_sel];
                 DevInfo di = {0};
                 app->detail_maker = n->has_bssid ? maker_of(app, n->bssid, &di) : NULL;
                 start_info(app, n);
@@ -1612,9 +1630,9 @@ static void handle_key(App* app, const InputEvent* e) {
         break;
     case ScreenPickWifi:
         if(k == InputKeyBack) app->screen = ScreenSettings;
-        move(&app->list_sel, app->net_count, k);
-        if(k == InputKeyOk && app->net_count) {
-            const Net* n = &app->nets[app->list_sel];
+        move(&app->list_sel, app->found.net_count, k);
+        if(k == InputKeyOk && app->found.net_count) {
+            const Net* n = &app->found.nets[app->list_sel];
             strncpy(app->guard.your_ssid, n->essid, MR_ESSID_MAX - 1);
             app->guard.trusted_count = 0;
             /* every address sending your name now is yours (mesh, extenders) */
