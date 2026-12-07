@@ -6,7 +6,7 @@ CORE = core/marauder.c core/signal.c core/watch.c core/classify.c core/makers_ge
 TESTS = marauder signal watch classify guard found
 UFBT = UFBT_HOME=$(CURDIR)/.ufbt .venv/bin/ufbt
 
-.PHONY: test fap clean check
+.PHONY: test fap lint clean check
 test: $(TESTS:%=tests/bin/test_%)
 	@set -e; for t in $^; do ./$$t; done
 
@@ -18,8 +18,11 @@ fap:
 	$(UFBT) build
 	@mkdir -p dist && cp .ufbt/build/wifi_hunter.fap dist/
 
+lint:
+	$(UFBT) lint
+
 clean:
 	rm -rf tests/bin dist build
 
 # Everything that must pass before a release
-check: test fap
+check: test lint fap

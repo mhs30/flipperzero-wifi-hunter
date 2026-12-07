@@ -6,8 +6,10 @@ void found_init(Found* f) {
 }
 
 void found_begin(Found* f) {
-    for(int i = 0; i < f->net_count; i++) f->nets[i].index = -1;
-    for(int i = 0; i < f->dev_count; i++) f->devs[i].ap = f->devs[i].index = -1;
+    for(int i = 0; i < f->net_count; i++)
+        f->nets[i].index = -1;
+    for(int i = 0; i < f->dev_count; i++)
+        f->devs[i].ap = f->devs[i].index = -1;
 }
 
 bool found_fresh_net(const Net* n) {
@@ -27,14 +29,18 @@ static bool same_net(const Net* a, const Net* b) {
 static int oldest_stale_net(const Found* f) {
     int k = -1;
     for(int i = 0; i < f->net_count; i++)
-        if(!found_fresh_net(&f->nets[i]) && (k < 0 || (int32_t)(f->nets[i].seen - f->nets[k].seen) < 0)) k = i;
+        if(!found_fresh_net(&f->nets[i]) &&
+           (k < 0 || (int32_t)(f->nets[i].seen - f->nets[k].seen) < 0))
+            k = i;
     return k;
 }
 
 static int oldest_stale_dev(const Found* f) {
     int k = -1;
     for(int i = 0; i < f->dev_count; i++)
-        if(!found_fresh_dev(&f->devs[i]) && (k < 0 || (int32_t)(f->devs[i].seen - f->devs[k].seen) < 0)) k = i;
+        if(!found_fresh_dev(&f->devs[i]) &&
+           (k < 0 || (int32_t)(f->devs[i].seen - f->devs[k].seen) < 0))
+            k = i;
     return k;
 }
 
@@ -109,7 +115,8 @@ const Net* found_net_of(const Found* f, const Dev* d) {
     }
     if(!d->has_ap) return NULL;
     for(int i = 0; i < f->net_count; i++)
-        if(f->nets[i].has_bssid && memcmp(f->nets[i].bssid, d->ap_bssid, 6) == 0) return &f->nets[i];
+        if(f->nets[i].has_bssid && memcmp(f->nets[i].bssid, d->ap_bssid, 6) == 0)
+            return &f->nets[i];
     return NULL;
 }
 
@@ -129,11 +136,13 @@ static bool dev_before(const Dev* a, const Dev* b) {
 void found_end(Found* f, uint32_t now) {
     int k = 0;
     for(int i = 0; i < f->net_count; i++)
-        if(found_fresh_net(&f->nets[i]) || now - f->nets[i].seen <= FOUND_KEEP_MS) f->nets[k++] = f->nets[i];
+        if(found_fresh_net(&f->nets[i]) || now - f->nets[i].seen <= FOUND_KEEP_MS)
+            f->nets[k++] = f->nets[i];
     f->net_count = (uint8_t)k;
     k = 0;
     for(int i = 0; i < f->dev_count; i++)
-        if(found_fresh_dev(&f->devs[i]) || now - f->devs[i].seen <= FOUND_KEEP_MS) f->devs[k++] = f->devs[i];
+        if(found_fresh_dev(&f->devs[i]) || now - f->devs[i].seen <= FOUND_KEEP_MS)
+            f->devs[k++] = f->devs[i];
     f->dev_count = (uint8_t)k;
 
     /* stable insertion sorts: small lists */
@@ -156,7 +165,8 @@ void found_end(Found* f, uint32_t now) {
         f->devs[j] = t;
     }
 
-    for(int i = 0; i < f->net_count; i++) f->nets[i].devices = 0;
+    for(int i = 0; i < f->net_count; i++)
+        f->nets[i].devices = 0;
     for(int i = 0; i < f->dev_count; i++) {
         Net* n = (Net*)found_net_of(f, &f->devs[i]);
         if(n && n->devices < 255) n->devices++;

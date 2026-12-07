@@ -14,7 +14,8 @@
 ```
 make test     # host unit tests with ASan/UBSan, no Flipper needed
 make fap      # builds dist/wifi_hunter.fap with uFBT
-make check    # both, run before every release
+make lint     # Flipper code style (clang-format), as the app catalog checks it
+make check    # all three, run before every release
 ```
 
 uFBT lives in a project-local virtualenv:

@@ -5,11 +5,20 @@
 
 const char* kind_name(DevKind k) {
     static const char* const names[KindCount] = {
-        [KindUnknown] = "Unknown",     [KindPersonal] = "Phone/laptop", [KindPhone] = "Phone",
-        [KindComputer] = "Laptop/PC",  [KindSmartHome] = "Smart home",  [KindCamera] = "Camera",
-        [KindTv] = "TV",               [KindSpeaker] = "Speaker",       [KindPrinter] = "Printer",
-        [KindConsole] = "Console",     [KindHeadset] = "Headset",       [KindWearable] = "Wearable",
-        [KindRouter] = "Router",       [KindCar] = "Car",
+        [KindUnknown] = "Unknown",
+        [KindPersonal] = "Phone/laptop",
+        [KindPhone] = "Phone",
+        [KindComputer] = "Laptop/PC",
+        [KindSmartHome] = "Smart home",
+        [KindCamera] = "Camera",
+        [KindTv] = "TV",
+        [KindSpeaker] = "Speaker",
+        [KindPrinter] = "Printer",
+        [KindConsole] = "Console",
+        [KindHeadset] = "Headset",
+        [KindWearable] = "Wearable",
+        [KindRouter] = "Router",
+        [KindCar] = "Car",
     };
     return ((unsigned)k < (unsigned)KindCount) ? names[k] : names[KindUnknown];
 }
@@ -25,8 +34,10 @@ bool oui_find(OuiRead read, void* ctx, uint32_t count, const uint8_t mac[6], uin
             *maker_id = rec[3];
             return true;
         }
-        if(c < 0) lo = mid + 1;
-        else hi = mid;
+        if(c < 0)
+            lo = mid + 1;
+        else
+            hi = mid;
     }
     return false;
 }
@@ -59,9 +70,37 @@ static bool has(const char* s, const char* p) {
 }
 
 DevKind classify_ssid(const char* ssid) {
-    static const char* const phone_starts[] = {"iPhone", "AndroidAP", "Galaxy ", "Redmi", "POCO", "Pixel", "OnePlus", "HUAWEI P", "moto "};
-    static const char* const home_starts[] = {"ESP_", "ESP-", "shelly", "tasmota", "Sonoff", "SmartLife", "Tuya", "Yeelink", "Midea", "LIDL"};
-    static const char* const router_starts[] = {"MOVISTAR", "Vodafone", "vodafone", "DIGIFIBRA", "MiFibra", "Orange-", "Livebox", "jazztel", "JAZZTEL", "LowiFi", "O2-", "TP-Link_", "NETGEAR", "Xfinity", "FRITZ!Box", "Linksys", "ASUS_"};
+    static const char* const phone_starts[] = {
+        "iPhone", "AndroidAP", "Galaxy ", "Redmi", "POCO", "Pixel", "OnePlus", "HUAWEI P", "moto "};
+    static const char* const home_starts[] = {
+        "ESP_",
+        "ESP-",
+        "shelly",
+        "tasmota",
+        "Sonoff",
+        "SmartLife",
+        "Tuya",
+        "Yeelink",
+        "Midea",
+        "LIDL"};
+    static const char* const router_starts[] = {
+        "MOVISTAR",
+        "Vodafone",
+        "vodafone",
+        "DIGIFIBRA",
+        "MiFibra",
+        "Orange-",
+        "Livebox",
+        "jazztel",
+        "JAZZTEL",
+        "LowiFi",
+        "O2-",
+        "TP-Link_",
+        "NETGEAR",
+        "Xfinity",
+        "FRITZ!Box",
+        "Linksys",
+        "ASUS_"};
     if(!ssid || !*ssid) return KindUnknown;
     if(starts(ssid, "DIRECT-")) {
         if(has(ssid, "[TV]") || has(ssid, "TV")) return KindTv;

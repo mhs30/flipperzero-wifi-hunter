@@ -7,7 +7,7 @@
 
 typedef enum {
     KindUnknown,
-    KindPersonal,  /* private (random) address: phone, tablet or laptop */
+    KindPersonal, /* private (random) address: phone, tablet or laptop */
     KindPhone,
     KindComputer,
     KindSmartHome,
@@ -39,7 +39,7 @@ bool oui_find(OuiRead read, void* ctx, uint32_t count, const uint8_t mac[6], uin
 typedef struct {
     DevKind kind;
     const char* maker; /* NULL when unknown */
-    bool random;       /* private address: no maker can be known */
+    bool random; /* private address: no maker can be known */
 } DevInfo;
 void classify_device(const uint8_t mac[6], OuiRead read, void* ctx, uint32_t count, DevInfo* out);
 

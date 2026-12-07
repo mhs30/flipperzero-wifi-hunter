@@ -10,8 +10,8 @@
 #include "marauder.h"
 #include "classify.h"
 
-#define FOUND_NETS 40
-#define FOUND_DEVS 48
+#define FOUND_NETS    40
+#define FOUND_DEVS    48
 #define FOUND_KEEP_MS (10u * 60u * 1000u)
 
 typedef struct {
@@ -22,11 +22,11 @@ typedef struct {
     uint8_t bssid[6];
     bool has_bssid;
     uint8_t devices; /* devices last seen on it (counted by found_end) */
-    uint32_t seen;   /* tick of the last scan that heard it */
+    uint32_t seen; /* tick of the last scan that heard it */
 } Net;
 
 typedef struct {
-    int ap;    /* list -a index of its network in the latest scan, -1 when not heard in it */
+    int ap; /* list -a index of its network in the latest scan, -1 when not heard in it */
     int index; /* list -c station index in the latest scan, -1 when not heard in it */
     uint8_t mac[6];
     uint8_t ap_bssid[6]; /* the network it was last seen on */

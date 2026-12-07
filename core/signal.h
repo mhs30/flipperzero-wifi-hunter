@@ -3,18 +3,31 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define SIG_HIST 32
+#define SIG_HIST    32
 #define SIG_LOST_MS 3000
 
-typedef enum { SigSmoothLow, SigSmoothMedium, SigSmoothHigh } SigSmoothing;
-typedef enum { SigBandFar, SigBandNear, SigBandClose, SigBandHere } SigBand;
-typedef enum { SigTrendColder = -1, SigTrendSteady = 0, SigTrendWarmer = 1 } SigTrend;
+typedef enum {
+    SigSmoothLow,
+    SigSmoothMedium,
+    SigSmoothHigh
+} SigSmoothing;
+typedef enum {
+    SigBandFar,
+    SigBandNear,
+    SigBandClose,
+    SigBandHere
+} SigBand;
+typedef enum {
+    SigTrendColder = -1,
+    SigTrendSteady = 0,
+    SigTrendWarmer = 1
+} SigTrend;
 
 typedef struct {
-    bool has;            /* at least one reading */
-    float value;         /* smoothed dBm */
-    float peak;          /* best smoothed reading since reset */
-    uint32_t last_ms;    /* time of the last reading */
+    bool has; /* at least one reading */
+    float value; /* smoothed dBm */
+    float peak; /* best smoothed reading since reset */
+    uint32_t last_ms; /* time of the last reading */
     float hist[SIG_HIST];
     uint8_t hist_len;
     uint8_t hist_pos;

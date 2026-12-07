@@ -50,7 +50,7 @@ TEST(second_scan_keeps_and_refreshes) {
     CHECK_INT(f.net_count, 2); /* Casa kept */
     CHECK_INT(f.dev_count, 2); /* phone kept */
     CHECK_STR(f.nets[0].essid, "Other"); /* heard this scan: first */
-    CHECK_INT(f.nets[0].rssi, -60);      /* signal refreshed */
+    CHECK_INT(f.nets[0].rssi, -60); /* signal refreshed */
     CHECK_INT(f.nets[0].ch, 1);
     CHECK_INT(f.nets[0].index, 0);
     CHECK_INT(f.nets[0].devices, 1);
@@ -91,7 +91,7 @@ TEST(forgets_after_ten_minutes) {
 TEST(hidden_and_nameless_merge) {
     found_init(&f);
     found_begin(&f);
-    Net h = mknet(0, "", 7, 3, -70);  /* hidden: known by address only */
+    Net h = mknet(0, "", 7, 3, -70); /* hidden: known by address only */
     Net n = mknet(1, "NoAddr", -1, 4, -75); /* address unknown: known by name */
     found_net(&f, &h, 0);
     found_net(&f, &n, 0);

@@ -89,10 +89,12 @@ bool mr_mac_is_random(const uint8_t mac[6]) {
 bool mr_parse_foxhunt(const char* line, MrFoxhunt* out) {
     static const char marker[] = " RSSI: ";
     const char* last = NULL;
-    for(const char* p = strstr(line, marker); p; p = strstr(p + 1, marker)) last = p;
+    for(const char* p = strstr(line, marker); p; p = strstr(p + 1, marker))
+        last = p;
     if(!last) return false;
     const char* s = line;
-    while(*s == ' ') s++;
+    while(*s == ' ')
+        s++;
     if(s >= last) return false; /* no name */
     int rssi, used = read_int(last + sizeof(marker) - 1, &rssi);
     if(!used || last[sizeof(marker) - 1 + used] != '\0' || !valid_rssi(rssi)) return false;
@@ -117,7 +119,8 @@ bool mr_parse_deauth(const char* line, MrDeauth* out) {
     p += 4;
     if(strlen(p) < 17 || !mr_parse_mac(p, out->dst)) return false;
     p += 17;
-    while(*p == ' ') p++;
+    while(*p == ' ')
+        p++;
     if(*p != '\0') return false;
     out->rssi = rssi;
     out->ch = ch;
@@ -153,7 +156,8 @@ bool mr_parse_ap(const char* line, MrAp* out) {
     }
     /* The RSSI is the last space-separated token; everything before it is the name. */
     size_t sp = n;
-    while(sp > 0 && p[sp - 1] != ' ') sp--;
+    while(sp > 0 && p[sp - 1] != ' ')
+        sp--;
     if(sp == 0) return false;
     char num[8];
     size_t numlen = n - sp;
@@ -187,9 +191,12 @@ bool mr_parse_sta(const char* line, int* sta_index, uint8_t mac[6], bool* select
     p += used + 1;
     if(strlen(p) < 17 || !mr_parse_mac(p, mac)) return false;
     p += 17;
-    if(*p == '\0') *selected = false;
-    else if(strcmp(p, " (selected)") == 0) *selected = true;
-    else return false;
+    if(*p == '\0')
+        *selected = false;
+    else if(strcmp(p, " (selected)") == 0)
+        *selected = true;
+    else
+        return false;
     *sta_index = idx;
     return true;
 }
@@ -215,7 +222,8 @@ static const char* beacon_head(const char* line, MrBeacon* out) {
 }
 
 static size_t trim_right(const char* s, size_t n) {
-    while(n > 0 && s[n - 1] == ' ') n--;
+    while(n > 0 && s[n - 1] == ' ')
+        n--;
     return n;
 }
 
@@ -241,7 +249,8 @@ bool mr_parse_scan_ap(const char* line, MrBeacon* out) {
     n -= 6;
     /* hidden network: the name is the BSSID itself (after one extra space) */
     const char* s = name;
-    while(n > 0 && *s == ' ') s++, n--;
+    while(n > 0 && *s == ' ')
+        s++, n--;
     uint8_t mac[6];
     if(n == 17 && mr_parse_mac(s, mac) && memcmp(mac, out->bssid, 6) == 0) n = 0;
     copy_name(out->essid, s, n);
@@ -253,9 +262,12 @@ bool mr_parse_scan_sta(const char* line, uint8_t sta[6], uint8_t ap[6]) {
     if(!used || count < 0 || strncmp(line + used, ": ", 2) != 0) return false;
     const char* p = line + used + 2;
     bool sta_first;
-    if(strncmp(p, "sta: ", 5) == 0) sta_first = true;
-    else if(strncmp(p, "ap: ", 4) == 0) sta_first = false;
-    else return false;
+    if(strncmp(p, "sta: ", 5) == 0)
+        sta_first = true;
+    else if(strncmp(p, "ap: ", 4) == 0)
+        sta_first = false;
+    else
+        return false;
     p += sta_first ? 5 : 4;
     uint8_t a[6], b[6];
     if(strlen(p) < 17 || !mr_parse_mac(p, a)) return false;
@@ -266,7 +278,8 @@ bool mr_parse_scan_sta(const char* line, uint8_t sta[6], uint8_t ap[6]) {
     p += ml;
     if(strlen(p) < 17 || !mr_parse_mac(p, b)) return false;
     p += 17;
-    while(*p == ' ') p++;
+    while(*p == ' ')
+        p++;
     if(*p) return false;
     memcpy(sta, sta_first ? a : b, 6);
     memcpy(ap, sta_first ? b : a, 6);
@@ -275,11 +288,13 @@ bool mr_parse_scan_sta(const char* line, uint8_t sta[6], uint8_t ap[6]) {
 
 /* "<spaces>Key: value" -> value, or NULL */
 static const char* field(const char* line, const char* key) {
-    while(*line == ' ') line++;
+    while(*line == ' ')
+        line++;
     size_t k = strlen(key);
     if(strncmp(line, key, k) != 0 || strncmp(line + k, ": ", 2) != 0) {
         /* "Key:" with nothing after it */
-        if(strncmp(line, key, k) == 0 && line[k] == ':' && line[k + 1] == '\0') return line + k + 1;
+        if(strncmp(line, key, k) == 0 && line[k] == ':' && line[k + 1] == '\0')
+            return line + k + 1;
         return NULL;
     }
     return line + k + 2;
@@ -356,9 +371,12 @@ bool mr_parse_suspect(const char* line, MrSuspect* out) {
         if(!(used = read_int(p, &out->ssids)) || out->ssids < 0) return false;
         p += used;
     }
-    if(strncmp(p, " SSID: ", 7) == 0) p += 7;
-    else if(strcmp(p, " SSID:") == 0) p += 6;
-    else return false;
+    if(strncmp(p, " SSID: ", 7) == 0)
+        p += 7;
+    else if(strcmp(p, " SSID:") == 0)
+        p += 6;
+    else
+        return false;
     copy_name(out->ssid, p, trim_right(p, strlen(p)));
     return true;
 }
@@ -382,8 +400,11 @@ bool mr_parse_pwn_count(const char* line, int* count) {
 }
 
 bool mr_parse_setting_value(const char* line, bool* value) {
-    if(strcmp(line, "Value: true") == 0) *value = true;
-    else if(strcmp(line, "Value: false") == 0) *value = false;
-    else return false;
+    if(strcmp(line, "Value: true") == 0)
+        *value = true;
+    else if(strcmp(line, "Value: false") == 0)
+        *value = false;
+    else
+        return false;
     return true;
 }

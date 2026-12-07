@@ -6,8 +6,8 @@
 #include "marauder.h"
 
 #define WATCH_CHANNELS 14
-#define WATCH_VICTIMS 16
-#define WATCH_BUCKETS 10 /* 10 x 100 ms = 1 s window */
+#define WATCH_VICTIMS  16
+#define WATCH_BUCKETS  10 /* 10 x 100 ms = 1 s window */
 
 typedef struct {
     uint32_t per_channel[WATCH_CHANNELS + 1]; /* index = channel number */
@@ -16,7 +16,7 @@ typedef struct {
     uint32_t bucket_time; /* start of the newest bucket, in 100 ms units */
     uint8_t victims[WATCH_VICTIMS][6];
     uint8_t victim_count;
-    uint8_t target[6];    /* most recent network under attack (the frame's source) */
+    uint8_t target[6]; /* most recent network under attack (the frame's source) */
     int last_ch;
     int last_rssi;
 } Watch;

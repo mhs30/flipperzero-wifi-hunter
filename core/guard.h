@@ -12,29 +12,29 @@
 
 typedef enum {
     AtkDeauth,
-    AtkTwin,  /* a copy of your WiFi: your name from an address you don't own */
-    AtkPine,  /* WiFi Pineapple (Marauder's pinescan) */
+    AtkTwin, /* a copy of your WiFi: your name from an address you don't own */
+    AtkPine, /* WiFi Pineapple (Marauder's pinescan) */
     AtkKarma, /* one radio offering many network names (multissid) */
-    AtkSpam,  /* beacon spam: a burst of names never seen before */
-    AtkSae,   /* WPA3 (SAE commit) flood */
-    AtkPwn,   /* Pwnagotchi */
+    AtkSpam, /* beacon spam: a burst of names never seen before */
+    AtkSae, /* WPA3 (SAE commit) flood */
+    AtkPwn, /* Pwnagotchi */
     AtkCount,
 } AtkKind;
 
-const char* atk_name(AtkKind k);     /* "Deauth", "Evil twin", ... */
-const char* atk_command(AtkKind k);  /* Marauder command that hears it */
+const char* atk_name(AtkKind k); /* "Deauth", "Evil twin", ... */
+const char* atk_command(AtkKind k); /* Marauder command that hears it */
 
 /* Turn order for the kinds in `mask` (bit per AtkKind). Kinds sharing a
  * command share a turn. With deauth and other turns, deauth gets every other
  * turn. Writes up to `cap` kinds (the turn's lead kind) and returns how many. */
 int guard_plan(uint32_t mask, AtkKind* turns, int cap);
 
-#define GUARD_SUSPECTS 8
-#define GUARD_TRUSTED 4
-#define GUARD_NAMES 192
+#define GUARD_SUSPECTS    8
+#define GUARD_TRUSTED     4
+#define GUARD_NAMES       192
 #define GUARD_COOLDOWN_MS 30000
-#define SPAM_WINDOW_S 10
-#define SPAM_LEARN_MS 8000
+#define SPAM_WINDOW_S     10
+#define SPAM_LEARN_MS     8000
 
 typedef struct {
     uint8_t mac[6];
@@ -63,14 +63,14 @@ typedef struct {
     uint8_t trusted_count;
     uint32_t deauth_level; /* frames per second */
     uint32_t sae_level;
-    uint32_t spam_level;   /* new names in SPAM_WINDOW_S */
+    uint32_t spam_level; /* new names in SPAM_WINDOW_S */
 
     /* state */
     Watch deauth;
-    uint32_t events[AtkCount];   /* lines that counted toward each kind */
+    uint32_t events[AtkCount]; /* lines that counted toward each kind */
     uint32_t last_alarm_ms[AtkCount];
-    bool alarmed[AtkCount];      /* raised at least once */
-    Alarm pending;               /* newest alarm not yet taken by the app */
+    bool alarmed[AtkCount]; /* raised at least once */
+    Alarm pending; /* newest alarm not yet taken by the app */
     bool has_pending;
 
     Suspect suspects[AtkCount][GUARD_SUSPECTS];
@@ -81,7 +81,7 @@ typedef struct {
     uint16_t name_count;
     uint16_t new_names[SPAM_WINDOW_S];
     uint32_t new_sec;
-    uint32_t beacon_ms;      /* time spent listening to beacons (learning) */
+    uint32_t beacon_ms; /* time spent listening to beacons (learning) */
 
     /* SAE commits per second */
     uint16_t sae[WATCH_BUCKETS];

@@ -22,18 +22,18 @@
 #include "core/classify.h"
 #include "core/found.h"
 
-#define VERSION "0.1"
-#define BAUD 115200
-#define TICK_MS 50
-#define SCAN_MS 15000
-#define ROGUE_MS 6000
+#define VERSION       "0.1"
+#define BAUD          115200
+#define TICK_MS       50
+#define SCAN_MS       15000
+#define ROGUE_MS      6000
 #define SCAN_STALE_MS 120000
-#define MAX_NETS FOUND_NETS
-#define MAX_ROGUES 16
-#define LOG_LINES 40
-#define LOG_PATH APP_DATA_PATH("attacks.log")
+#define MAX_NETS      FOUND_NETS
+#define MAX_ROGUES    16
+#define LOG_LINES     40
+#define LOG_PATH      APP_DATA_PATH("attacks.log")
 #define SETTINGS_PATH APP_DATA_PATH("settings.txt")
-#define OUI_PATH APP_ASSETS_PATH("oui.bin")
+#define OUI_PATH      APP_ASSETS_PATH("oui.bin")
 
 /* ---------- data ---------- */
 
@@ -94,11 +94,23 @@ typedef enum {
     ScreenAbout,
 } Screen;
 
-typedef enum { ListNets, ListDevs, ListCams, ListRogues } ListKind;
+typedef enum {
+    ListNets,
+    ListDevs,
+    ListCams,
+    ListRogues
+} ListKind;
 
-typedef enum { TrackFox, TrackBeacon, TrackDeauth } TrackHow;
+typedef enum {
+    TrackFox,
+    TrackBeacon,
+    TrackDeauth
+} TrackHow;
 
-typedef enum { AfterScanFind, AfterScanPick } AfterScan;
+typedef enum {
+    AfterScanFind,
+    AfterScanPick
+} AfterScan;
 
 typedef struct {
     uint8_t smoothing; /* SigSmoothing */
@@ -199,8 +211,10 @@ typedef struct {
 static void ascii(char* dst, size_t cap, const char* src) {
     size_t n = 0;
     for(const unsigned char* p = (const unsigned char*)src; *p && n + 1 < cap; p++) {
-        if(*p < 0x80) dst[n++] = (*p >= 0x20) ? (char)*p : '?';
-        else if((*p & 0xC0) == 0xC0) dst[n++] = '?'; /* one '?' per UTF-8 character */
+        if(*p < 0x80)
+            dst[n++] = (*p >= 0x20) ? (char)*p : '?';
+        else if((*p & 0xC0) == 0xC0)
+            dst[n++] = '?'; /* one '?' per UTF-8 character */
     }
     dst[n] = '\0';
 }
@@ -210,8 +224,10 @@ static void mac_str(char* out, const uint8_t m[6]) {
 }
 
 static const char* net_label(const Net* n, char* buf, size_t cap) {
-    if(n->essid[0]) ascii(buf, cap, n->essid);
-    else snprintf(buf, cap, "(hidden)");
+    if(n->essid[0])
+        ascii(buf, cap, n->essid);
+    else
+        snprintf(buf, cap, "(hidden)");
     return buf;
 }
 
@@ -221,7 +237,10 @@ static void notify(App* app, const NotificationSequence* seq) {
 
 /* ---------- serial ---------- */
 
-typedef enum { WorkerStop = 1, WorkerRx = 2 } WorkerFlag;
+typedef enum {
+    WorkerStop = 1,
+    WorkerRx = 2
+} WorkerFlag;
 
 static void on_line(const char* line, void* ctx);
 
@@ -238,7 +257,8 @@ static int32_t rx_worker(void* ctx) {
     App* app = ctx;
     uint8_t buf[64];
     for(;;) {
-        uint32_t f = furi_thread_flags_wait(WorkerStop | WorkerRx, FuriFlagWaitAny, FuriWaitForever);
+        uint32_t f =
+            furi_thread_flags_wait(WorkerStop | WorkerRx, FuriFlagWaitAny, FuriWaitForever);
         if(f & FuriFlagError) continue;
         if(f & WorkerStop) break;
         size_t n;
@@ -321,7 +341,8 @@ static void job_stop_first(App* app) {
 
 static void job_chanhop(App* app, bool on) {
     if(app->chanhop_known && app->chanhop_now == on) return;
-    job_add(app, on ? "settings -s ChanHop enable" : "settings -s ChanHop disable", 400, RxSettings);
+    job_add(
+        app, on ? "settings -s ChanHop enable" : "settings -s ChanHop disable", 400, RxSettings);
 }
 
 /* ---------- settings file ---------- */
@@ -358,14 +379,22 @@ static void settings_load(App* app) {
             *eq = '\0';
             const char* v = eq + 1;
             int i = atoi(v);
-            if(!strcmp(line, "smoothing") && i >= 0 && i <= 2) app->set.smoothing = i;
-            else if(!strcmp(line, "clicks")) app->set.clicks = i;
-            else if(!strcmp(line, "vibro")) app->set.vibro = i;
-            else if(!strcmp(line, "led")) app->set.led = i;
-            else if(!strcmp(line, "turn") && i >= 0 && i < (int)COUNT_OF(turn_secs)) app->set.turn = i;
-            else if(!strcmp(line, "level") && i >= 0 && i < (int)COUNT_OF(deauth_levels)) app->set.level = i;
-            else if(!strcmp(line, "listen")) app->set.listen = (uint32_t)i & ((1u << AtkCount) - 1);
-            else if(!strcmp(line, "wifi")) strncpy(app->guard.your_ssid, v, MR_ESSID_MAX - 1);
+            if(!strcmp(line, "smoothing") && i >= 0 && i <= 2)
+                app->set.smoothing = i;
+            else if(!strcmp(line, "clicks"))
+                app->set.clicks = i;
+            else if(!strcmp(line, "vibro"))
+                app->set.vibro = i;
+            else if(!strcmp(line, "led"))
+                app->set.led = i;
+            else if(!strcmp(line, "turn") && i >= 0 && i < (int)COUNT_OF(turn_secs))
+                app->set.turn = i;
+            else if(!strcmp(line, "level") && i >= 0 && i < (int)COUNT_OF(deauth_levels))
+                app->set.level = i;
+            else if(!strcmp(line, "listen"))
+                app->set.listen = (uint32_t)i & ((1u << AtkCount) - 1);
+            else if(!strcmp(line, "wifi"))
+                strncpy(app->guard.your_ssid, v, MR_ESSID_MAX - 1);
             else if(!strcmp(line, "trust")) {
                 uint8_t m[6];
                 if(strlen(v) >= 17 && mr_parse_mac(v, m)) guard_trust(&app->guard, m);
@@ -384,8 +413,15 @@ static void settings_save(App* app) {
     if(storage_file_open(f, SETTINGS_PATH, FSAM_WRITE, FSOM_CREATE_ALWAYS)) {
         char buf[96];
         int n = snprintf(
-            buf, sizeof(buf), "smoothing=%u\nclicks=%d\nvibro=%d\nled=%d\nturn=%u\nlevel=%u\nlisten=%lu\n",
-            app->set.smoothing, app->set.clicks, app->set.vibro, app->set.led, app->set.turn, app->set.level,
+            buf,
+            sizeof(buf),
+            "smoothing=%u\nclicks=%d\nvibro=%d\nled=%d\nturn=%u\nlevel=%u\nlisten=%lu\n",
+            app->set.smoothing,
+            app->set.clicks,
+            app->set.vibro,
+            app->set.led,
+            app->set.turn,
+            app->set.level,
             (unsigned long)app->set.listen);
         storage_file_write(f, buf, n);
         if(app->guard.your_ssid[0]) {
@@ -414,12 +450,30 @@ static void log_alarm(App* app, const Alarm* a) {
     if(a->has_mac) mac_str(mac, a->mac);
     /* shown part | full record */
     int n = snprintf(
-        line, sizeof(line), "%02u-%02u %02u:%02u %s|%04u-%02u-%02u %02u:%02u:%02u,%s,ch %d,%d dBm,%lu,%s,%s\n",
-        dt.month, dt.day, dt.hour, dt.minute, atk_name(a->kind), dt.year, dt.month, dt.day, dt.hour, dt.minute,
-        dt.second, atk_name(a->kind), a->ch, a->rssi, (unsigned long)a->amount, mac, name);
+        line,
+        sizeof(line),
+        "%02u-%02u %02u:%02u %s|%04u-%02u-%02u %02u:%02u:%02u,%s,ch %d,%d dBm,%lu,%s,%s\n",
+        dt.month,
+        dt.day,
+        dt.hour,
+        dt.minute,
+        atk_name(a->kind),
+        dt.year,
+        dt.month,
+        dt.day,
+        dt.hour,
+        dt.minute,
+        dt.second,
+        atk_name(a->kind),
+        a->ch,
+        a->rssi,
+        (unsigned long)a->amount,
+        mac,
+        name);
     storage_simply_mkdir(app->storage, APP_DATA_PATH(""));
     File* f = storage_file_alloc(app->storage);
-    if(storage_file_open(f, LOG_PATH, FSAM_WRITE, FSOM_OPEN_APPEND)) storage_file_write(f, line, n);
+    if(storage_file_open(f, LOG_PATH, FSAM_WRITE, FSOM_OPEN_APPEND))
+        storage_file_write(f, line, n);
     storage_file_close(f);
     storage_file_free(f);
 }
@@ -433,7 +487,7 @@ static void log_load(App* app) {
         uint64_t size = storage_file_size(f);
         uint64_t start = size > LOG_LINES * 120 ? size - LOG_LINES * 120 : 0;
         storage_file_seek(f, start, true);
-        char (*ring)[32] = app->log; /* ring buffer first, newest-first order after */
+        char(*ring)[32] = app->log; /* ring buffer first, newest-first order after */
         uint8_t count = 0, head = 0;
         char cur[32];
         size_t len = 0;
@@ -491,9 +545,11 @@ static bool oui_read(void* ctx, uint32_t index, uint8_t rec[OUI_REC]) {
 static void classify_all(App* app) {
     File* f = storage_file_alloc(app->storage);
     uint32_t count = 0;
-    if(storage_file_open(f, OUI_PATH, FSAM_READ, FSOM_OPEN_EXISTING)) count = storage_file_size(f) / OUI_REC;
+    if(storage_file_open(f, OUI_PATH, FSAM_READ, FSOM_OPEN_EXISTING))
+        count = storage_file_size(f) / OUI_REC;
     for(int i = 0; i < app->found.dev_count; i++)
-        classify_device(app->found.devs[i].mac, count ? oui_read : NULL, f, count, &app->found.devs[i].info);
+        classify_device(
+            app->found.devs[i].mac, count ? oui_read : NULL, f, count, &app->found.devs[i].info);
     storage_file_close(f);
     storage_file_free(f);
 }
@@ -501,7 +557,8 @@ static void classify_all(App* app) {
 static const char* maker_of(App* app, const uint8_t mac[6], DevInfo* out) {
     File* f = storage_file_alloc(app->storage);
     uint32_t count = 0;
-    if(storage_file_open(f, OUI_PATH, FSAM_READ, FSOM_OPEN_EXISTING)) count = storage_file_size(f) / OUI_REC;
+    if(storage_file_open(f, OUI_PATH, FSAM_READ, FSOM_OPEN_EXISTING))
+        count = storage_file_size(f) / OUI_REC;
     classify_device(mac, count ? oui_read : NULL, f, count, out);
     storage_file_close(f);
     storage_file_free(f);
@@ -510,7 +567,8 @@ static const char* maker_of(App* app, const uint8_t mac[6], DevInfo* out) {
 
 /* ---------- what the board says ---------- */
 
-static void add_rogue(App* app, AtkKind kind, const uint8_t mac[6], int ch, int rssi, const char* name) {
+static void
+    add_rogue(App* app, AtkKind kind, const uint8_t mac[6], int ch, int rssi, const char* name) {
     for(int i = 0; i < app->rogue_count; i++) {
         Rogue* r = &app->rogues[i];
         if(memcmp(r->mac, mac, 6) == 0) {
@@ -538,8 +596,10 @@ static void on_line(const char* line, void* ctx) {
         break;
     case RxSettings: {
         bool v;
-        if(strcmp(line, "Name: ChanHop") == 0) app->setting_is_chanhop = true;
-        else if(strncmp(line, "Name: ", 6) == 0) app->setting_is_chanhop = false;
+        if(strcmp(line, "Name: ChanHop") == 0)
+            app->setting_is_chanhop = true;
+        else if(strncmp(line, "Name: ", 6) == 0)
+            app->setting_is_chanhop = false;
         else if(app->setting_is_chanhop && mr_parse_setting_value(line, &v)) {
             if(!app->chanhop_known) app->chanhop_orig = v;
             app->chanhop_now = v;
@@ -550,7 +610,8 @@ static void on_line(const char* line, void* ctx) {
     }
     case RxScan: {
         MrBeacon b;
-        if(app->scan_ap_count < MAX_NETS && mr_parse_scan_ap(line, &b)) app->scan_aps[app->scan_ap_count++] = b;
+        if(app->scan_ap_count < MAX_NETS && mr_parse_scan_ap(line, &b))
+            app->scan_aps[app->scan_ap_count++] = b;
         break;
     }
     case RxListA: {
@@ -570,13 +631,15 @@ static void on_line(const char* line, void* ctx) {
             }
             /* address from the scan lines: same order, check the name */
             if(!n.has_bssid) {
-                const MrBeacon* s = (a.index < app->scan_ap_count) ? &app->scan_aps[a.index] : NULL;
+                const MrBeacon* s = (a.index < app->scan_ap_count) ? &app->scan_aps[a.index] :
+                                                                     NULL;
                 if(s && strcmp(s->essid, n.essid) == 0) {
                     memcpy(n.bssid, s->bssid, 6);
                     n.has_bssid = true;
                 } else {
                     for(int i = 0; i < app->scan_ap_count; i++)
-                        if(!strcmp(app->scan_aps[i].essid, n.essid) && app->scan_aps[i].ch == n.ch) {
+                        if(!strcmp(app->scan_aps[i].essid, n.essid) &&
+                           app->scan_aps[i].ch == n.ch) {
                             memcpy(n.bssid, app->scan_aps[i].bssid, 6);
                             n.has_bssid = true;
                             break;
@@ -591,7 +654,8 @@ static void on_line(const char* line, void* ctx) {
         int ap, sta;
         uint8_t mac[6];
         bool sel;
-        if(mr_parse_sta_header(line, &ap)) app->cur_ap = (int8_t)(ap < 127 ? ap : -1);
+        if(mr_parse_sta_header(line, &ap))
+            app->cur_ap = (int8_t)(ap < 127 ? ap : -1);
         else if(app->cur_ap >= 0 && mr_parse_sta(line, &sta, mac, &sel)) {
             if(mac[0] & 0x01) break; /* multicast/broadcast: not a device */
             found_dev(&app->found, mac, app->cur_ap, sta, now);
@@ -687,7 +751,8 @@ static void start_rogue_scan(App* app) {
 static void start_info(App* app, const Net* n) {
     memset(&app->info, 0, sizeof(app->info));
     app->info_ok = false;
-    if(!n || !found_fresh_net(n)) return; /* never "info -a" on an empty list (crashes Marauder) or an old index */
+    if(!n || !found_fresh_net(n))
+        return; /* never "info -a" on an empty list (crashes Marauder) or an old index */
     char cmd[24];
     snprintf(cmd, sizeof(cmd), "info -a %d", n->index);
     job_stop_first(app);
@@ -716,7 +781,13 @@ static void track_fox(App* app, const char* cmd, const char* name, const char* s
 }
 
 /* Follow one address by its beacons, or deauth frames, on a fixed channel. */
-static void track_on_channel(App* app, TrackHow how, const uint8_t mac[6], int ch, const char* name, const char* sub) {
+static void track_on_channel(
+    App* app,
+    TrackHow how,
+    const uint8_t mac[6],
+    int ch,
+    const char* name,
+    const char* sub) {
     char cmd[24];
     memcpy(app->track_mac, mac, 6);
     app->track_ch = ch;
@@ -724,7 +795,11 @@ static void track_on_channel(App* app, TrackHow how, const uint8_t mac[6], int c
     job_chanhop(app, false);
     snprintf(cmd, sizeof(cmd), "channel -s %d", ch);
     job_add(app, cmd, 300, RxIdle);
-    job_add(app, how == TrackDeauth ? "sniffdeauth" : "sniffbeacon", 0, how == TrackDeauth ? RxDeauth : RxBeacon);
+    job_add(
+        app,
+        how == TrackDeauth ? "sniffdeauth" : "sniffbeacon",
+        0,
+        how == TrackDeauth ? RxDeauth : RxBeacon);
     job_start(app, DoneNone);
     track_begin(app, how, name, sub);
 }
@@ -775,14 +850,32 @@ static void watch_stop(App* app) {
 }
 
 static const NotificationSequence seq_click_both = {
-    &message_note_c7, &message_green_255, &message_delay_10, &message_sound_off, &message_green_0, NULL};
-static const NotificationSequence seq_click_sound = {&message_note_c7, &message_delay_10, &message_sound_off, NULL};
-static const NotificationSequence seq_click_led = {&message_green_255, &message_delay_10, &message_green_0, NULL};
-static const NotificationSequence seq_here = {&message_vibro_on, &message_delay_100, &message_vibro_off, NULL};
+    &message_note_c7,
+    &message_green_255,
+    &message_delay_10,
+    &message_sound_off,
+    &message_green_0,
+    NULL};
+static const NotificationSequence seq_click_sound =
+    {&message_note_c7, &message_delay_10, &message_sound_off, NULL};
+static const NotificationSequence seq_click_led =
+    {&message_green_255, &message_delay_10, &message_green_0, NULL};
+static const NotificationSequence seq_here =
+    {&message_vibro_on, &message_delay_100, &message_vibro_off, NULL};
 static const NotificationSequence seq_alarm = {
-    &message_red_255, &message_vibro_on, &message_note_a6, &message_delay_250, &message_sound_off,
-    &message_vibro_off, &message_delay_100, &message_vibro_on, &message_note_a6, &message_delay_250,
-    &message_sound_off, &message_vibro_off, NULL};
+    &message_red_255,
+    &message_vibro_on,
+    &message_note_a6,
+    &message_delay_250,
+    &message_sound_off,
+    &message_vibro_off,
+    &message_delay_100,
+    &message_vibro_on,
+    &message_note_a6,
+    &message_delay_250,
+    &message_sound_off,
+    &message_vibro_off,
+    NULL};
 
 /* ---------- main loop tick ---------- */
 
@@ -841,20 +934,26 @@ static void tick(App* app) {
 
     if(app->screen == ScreenTrack && !sig_lost(&app->sig, now)) {
         SigBand band = sig_band(app->sig.value);
-        if(band == SigBandHere && app->last_band != SigBandHere && app->set.vibro) notify(app, &seq_here);
+        if(band == SigBandHere && app->last_band != SigBandHere && app->set.vibro)
+            notify(app, &seq_here);
         app->last_band = band;
         if((int32_t)(now - app->next_click) >= 0) {
-            if(app->set.clicks && app->set.led) notify(app, &seq_click_both);
-            else if(app->set.clicks) notify(app, &seq_click_sound);
-            else if(app->set.led) notify(app, &seq_click_led);
+            if(app->set.clicks && app->set.led)
+                notify(app, &seq_click_both);
+            else if(app->set.clicks)
+                notify(app, &seq_click_sound);
+            else if(app->set.led)
+                notify(app, &seq_click_led);
             app->next_click = now + sig_click_ms(app->sig.value);
         }
     }
 
     if(app->watching && app->screen != ScreenTrack) {
         if(!app->job_running) {
-            if(app->turn_end == 0 || (int32_t)(now - app->turn_end) >= 0) watch_next_turn(app, now);
-            if(app->rx == RxWatch) guard_tick(&app->guard, app->listening, now - app->last_tick, now);
+            if(app->turn_end == 0 || (int32_t)(now - app->turn_end) >= 0)
+                watch_next_turn(app, now);
+            if(app->rx == RxWatch)
+                guard_tick(&app->guard, app->listening, now - app->last_tick, now);
         }
         app->last_tick = now;
         Alarm a;
@@ -864,16 +963,16 @@ static void tick(App* app) {
             log_alarm(app, &a);
             if(app->set.vibro || app->set.clicks || app->set.led) notify(app, &seq_alarm);
             notify(app, &sequence_display_backlight_on);
-            if(app->screen == ScreenWatching || app->screen == ScreenAlarm) app->screen = ScreenAlarm;
+            if(app->screen == ScreenWatching || app->screen == ScreenAlarm)
+                app->screen = ScreenAlarm;
         }
     }
 }
 
 /* ---------- drawing ---------- */
 
-static const uint8_t logo_bits[] = {
-    0x30, 0x00, 0xb4, 0x00, 0x02, 0x01, 0x02, 0x01, 0x33, 0x03,
-    0x33, 0x03, 0x02, 0x01, 0x02, 0x01, 0xb4, 0x00, 0x30, 0x00};
+static const uint8_t logo_bits[] = {0x30, 0x00, 0xb4, 0x00, 0x02, 0x01, 0x02, 0x01, 0x33, 0x03,
+                                    0x33, 0x03, 0x02, 0x01, 0x02, 0x01, 0xb4, 0x00, 0x30, 0x00};
 
 static void draw_logo(Canvas* c, int x, int y) {
     for(int row = 0; row < 10; row++) {
@@ -895,7 +994,8 @@ static void draw_header(Canvas* c, const char* title, const char* right) {
     char t[MR_ESSID_MAX + 4];
     strncpy(t, title, sizeof(t) - 1);
     t[sizeof(t) - 1] = '\0';
-    while(strlen(t) > 1 && canvas_string_width(c, t) > 124 - rw) t[strlen(t) - 1] = '\0';
+    while(strlen(t) > 1 && canvas_string_width(c, t) > 124 - rw)
+        t[strlen(t) - 1] = '\0';
     canvas_draw_str(c, 2, 9, t);
     canvas_draw_line(c, 0, 11, 127, 11);
 }
@@ -921,7 +1021,8 @@ static void draw_rows(Canvas* c, App* app, int count, int sel, RowFn row) {
         }
         int rw = right[0] ? canvas_string_width(c, right) + 4 : 0;
         /* cut the left text to fit */
-        while(strlen(left) > 1 && canvas_string_width(c, left) > 116 - rw) left[strlen(left) - 1] = '\0';
+        while(strlen(left) > 1 && canvas_string_width(c, left) > 116 - rw)
+            left[strlen(left) - 1] = '\0';
         canvas_draw_str(c, 4, y + 9, left);
         if(right[0]) canvas_draw_str_aligned(c, 120, y + 9, AlignRight, AlignBottom, right);
         canvas_set_color(c, ColorBlack);
@@ -950,8 +1051,8 @@ static void draw_noboard(Canvas* c) {
     elements_button_center(c, "Retry");
 }
 
-static const char* const menu_items[] = {
-    "Find something", "Watch for attacks", "Attack log", "Settings", "About"};
+static const char* const menu_items[] =
+    {"Find something", "Watch for attacks", "Attack log", "Settings", "About"};
 
 static void menu_row(App* app, int i, char* l, size_t lc, char* r, size_t rc) {
     snprintf(l, lc, "%s", menu_items[i]);
@@ -978,7 +1079,8 @@ static int count_cams(const App* app) {
 }
 
 static void find_row(App* app, int i, char* l, size_t lc, char* r, size_t rc) {
-    static const char* const items[] = {"Networks", "Devices", "Cameras", "Rogue hotspots", "Scan again"};
+    static const char* const items[] = {
+        "Networks", "Devices", "Cameras", "Rogue hotspots", "Scan again"};
     snprintf(l, lc, "%s", items[i]);
     if(i == 0) snprintf(r, rc, "%u", app->found.net_count);
     if(i == 1) snprintf(r, rc, "%u", app->found.dev_count);
@@ -993,8 +1095,10 @@ static int cam_index(const App* app, int n) {
 
 static void dev_label(App* app, const Dev* d, char* l, size_t lc) {
     const char* kind = kind_name(d->info.kind);
-    if(d->info.maker) snprintf(l, lc, "%s %s", d->info.maker, d->info.kind != KindUnknown ? kind : "");
-    else if(d->info.random) snprintf(l, lc, "Phone/laptop");
+    if(d->info.maker)
+        snprintf(l, lc, "%s %s", d->info.maker, d->info.kind != KindUnknown ? kind : "");
+    else if(d->info.random)
+        snprintf(l, lc, "Phone/laptop");
     else {
         char m[18];
         mac_str(m, d->mac);
@@ -1006,8 +1110,10 @@ static void dev_label(App* app, const Dev* d, char* l, size_t lc) {
 /* How long ago an entry not heard in the latest scan was last seen: "3m". */
 static void age_str(char* r, size_t rc, uint32_t seen) {
     uint32_t min = (furi_get_tick() - seen) / 60000;
-    if(min < 1) snprintf(r, rc, "<1m");
-    else snprintf(r, rc, "%lum", (unsigned long)min);
+    if(min < 1)
+        snprintf(r, rc, "<1m");
+    else
+        snprintf(r, rc, "%lum", (unsigned long)min);
 }
 
 /* Can the selected entry be tracked? Devices need the indexes of the latest
@@ -1016,7 +1122,8 @@ static bool selected_trackable(App* app) {
     switch(app->list_kind) {
     case ListNets:
         if(!app->found.net_count) return false;
-        return found_fresh_net(&app->found.nets[app->list_sel]) || app->found.nets[app->list_sel].has_bssid;
+        return found_fresh_net(&app->found.nets[app->list_sel]) ||
+               app->found.nets[app->list_sel].has_bssid;
     case ListDevs:
     case ListCams: {
         int k = app->list_kind == ListCams ? cam_index(app, app->list_sel) : app->list_sel;
@@ -1048,8 +1155,10 @@ static void list_row(App* app, int i, char* l, size_t lc, char* r, size_t rc) {
     case ListNets: {
         const Net* n = &app->found.nets[i];
         snprintf(l, lc, "%s", net_label(n, name, sizeof(name)));
-        if(found_fresh_net(n)) snprintf(r, rc, "%d", n->rssi);
-        else age_str(r, rc, n->seen);
+        if(found_fresh_net(n))
+            snprintf(r, rc, "%d", n->rssi);
+        else
+            age_str(r, rc, n->seen);
         break;
     }
     case ListDevs:
@@ -1059,14 +1168,23 @@ static void list_row(App* app, int i, char* l, size_t lc, char* r, size_t rc) {
         const Dev* d = &app->found.devs[k];
         dev_label(app, d, l, lc);
         const Net* n = found_net_of(&app->found, d);
-        if(!found_fresh_dev(d)) age_str(r, rc, d->seen);
-        else if(n) snprintf(r, rc, "%d", n->rssi);
+        if(!found_fresh_dev(d))
+            age_str(r, rc, d->seen);
+        else if(n)
+            snprintf(r, rc, "%d", n->rssi);
         break;
     }
     case ListRogues: {
         const Rogue* g = &app->rogues[i];
         ascii(name, sizeof(name), g->name);
-        snprintf(l, lc, "%s %s", g->kind == AtkTwin ? "Twin" : g->kind == AtkPine ? "Pine" : "Fake", name);
+        snprintf(
+            l,
+            lc,
+            "%s %s",
+            g->kind == AtkTwin ? "Twin" :
+            g->kind == AtkPine ? "Pine" :
+                                 "Fake",
+            name);
         snprintf(r, rc, "%d", g->rssi);
         break;
     }
@@ -1084,16 +1202,24 @@ static void draw_details(Canvas* c, App* app) {
     if(app->list_kind == ListNets) {
         const Net* n = &app->found.nets[app->list_sel];
         draw_header(c, net_label(n, a, sizeof(a)), NULL);
-        if(n->has_bssid) mac_str(m, n->bssid);
-        else snprintf(m, sizeof(m), "?");
+        if(n->has_bssid)
+            mac_str(m, n->bssid);
+        else
+            snprintf(m, sizeof(m), "?");
         canvas_draw_str(c, 2, 22, m);
-        snprintf(b, sizeof(b), "Ch %d   %d dBm   %s", n->ch, app->info_ok ? app->info.rssi : n->rssi,
-                 app->info_ok && app->info.security[0] ? app->info.security :
-                 app->info_ok                          ? "Open" :
-                 found_fresh_net(n)                    ? "..." :
-                                                         "?");
+        snprintf(
+            b,
+            sizeof(b),
+            "Ch %d   %d dBm   %s",
+            n->ch,
+            app->info_ok ? app->info.rssi : n->rssi,
+            app->info_ok && app->info.security[0] ? app->info.security :
+            app->info_ok                          ? "Open" :
+            found_fresh_net(n)                    ? "..." :
+                                                    "?");
         canvas_draw_str(c, 2, 32, b);
-        const char* maker = app->info_ok && app->info.brand[0] ? app->info.brand : app->detail_maker;
+        const char* maker = app->info_ok && app->info.brand[0] ? app->info.brand :
+                                                                 app->detail_maker;
         snprintf(b, sizeof(b), "Maker: %s", maker ? maker : "unknown");
         canvas_draw_str(c, 2, 42, b);
         if(found_fresh_net(n)) {
@@ -1111,8 +1237,13 @@ static void draw_details(Canvas* c, App* app) {
         draw_header(c, kind_name(d->info.kind), NULL);
         mac_str(m, d->mac);
         canvas_draw_str(c, 2, 22, m);
-        snprintf(b, sizeof(b), "Maker: %s",
-                 d->info.maker ? d->info.maker : d->info.random ? "hidden (private address)" : "unknown");
+        snprintf(
+            b,
+            sizeof(b),
+            "Maker: %s",
+            d->info.maker  ? d->info.maker :
+            d->info.random ? "hidden (private address)" :
+                             "unknown");
         canvas_draw_str(c, 2, 32, b);
         const Net* n = found_net_of(&app->found, d);
         snprintf(a, sizeof(a), "On: %s", n ? net_label(n, b, sizeof(b)) : "?");
@@ -1145,7 +1276,8 @@ static void draw_track(Canvas* c, App* app) {
         canvas_draw_str(c, 2, 26, sig_band_name(band));
         SigTrend t = sig_trend(&app->sig);
         canvas_set_font(c, FontSecondary);
-        if(t != SigTrendSteady) canvas_draw_str(c, 46, 26, t == SigTrendWarmer ? "warmer" : "colder");
+        if(t != SigTrendSteady)
+            canvas_draw_str(c, 46, 26, t == SigTrendWarmer ? "warmer" : "colder");
         snprintf(s, sizeof(s), "%d dBm", (int)(app->sig.value - 0.5f));
         canvas_draw_str_aligned(c, 126, 26, AlignRight, AlignBottom, s);
         /* meter: -95 dBm empty, -30 dBm full */
@@ -1173,8 +1305,8 @@ static void draw_track(Canvas* c, App* app) {
     elements_button_center(c, "Reset");
 }
 
-static const char* const atk_short[AtkCount] = {
-    "Deauth", "Evil twin", "Pineapple", "Fake hotspot", "Beacon spam", "WPA3 flood", "Pwnagotchi"};
+static const char* const atk_short[AtkCount] =
+    {"Deauth", "Evil twin", "Pineapple", "Fake hotspot", "Beacon spam", "WPA3 flood", "Pwnagotchi"};
 
 static void setup_row(App* app, int i, char* l, size_t lc, char* r, size_t rc) {
     if(i == 0) {
@@ -1201,12 +1333,15 @@ static void watching_row(App* app, int i, char* l, size_t lc, char* r, size_t rc
         }
     if(k < 0) return;
     bool now = app->listening == (AtkKind)k ||
-               ((app->listening == AtkTwin || app->listening == AtkSpam) && (k == AtkTwin || k == AtkSpam));
+               ((app->listening == AtkTwin || app->listening == AtkSpam) &&
+                (k == AtkTwin || k == AtkSpam));
     snprintf(l, lc, "%s%s", now ? "> " : "  ", atk_short[k]);
-    if(app->guard.alarmed[k]) snprintf(r, rc, "ALARM");
+    if(app->guard.alarmed[k])
+        snprintf(r, rc, "ALARM");
     else if(k == AtkDeauth && app->guard.deauth.total)
         snprintf(r, rc, "%lu/s", (unsigned long)guard_deauth_rate(&app->guard, furi_get_tick()));
-    else snprintf(r, rc, "ok");
+    else
+        snprintf(r, rc, "ok");
 }
 
 static int watching_count(const App* app) {
@@ -1219,14 +1354,17 @@ static int watching_count(const App* app) {
 static void draw_watching(Canvas* c, App* app) {
     char right[24];
     int32_t left = (int32_t)(app->turn_end - furi_get_tick());
-    if(app->turn_count > 1 && left > 0) snprintf(right, sizeof(right), "next %lds", (long)(left + 999) / 1000);
-    else snprintf(right, sizeof(right), "%u alarms", app->alarm_count);
+    if(app->turn_count > 1 && left > 0)
+        snprintf(right, sizeof(right), "next %lds", (long)(left + 999) / 1000);
+    else
+        snprintf(right, sizeof(right), "%u alarms", app->alarm_count);
     draw_header(c, "Watching", right);
     draw_rows(c, app, watching_count(app), app->watch_sel, watching_row);
 }
 
 static bool alarm_huntable(const Alarm* a) {
-    return a->kind == AtkDeauth || (a->has_mac && a->ch > 0 && a->kind != AtkSae && a->kind != AtkSpam);
+    return a->kind == AtkDeauth ||
+           (a->has_mac && a->ch > 0 && a->kind != AtkSae && a->kind != AtkSpam);
 }
 
 static void draw_alarm(Canvas* c, App* app) {
@@ -1273,7 +1411,9 @@ static void draw_alarm(Canvas* c, App* app) {
         mac_str(m, a->mac);
         canvas_draw_str(c, 2, 33, m);
         snprintf(s, sizeof(s), "ch %d  %d dBm", a->ch, a->rssi);
-        if(a->kind == AtkKarma) snprintf(s + strlen(s), sizeof(s) - strlen(s), "  %lu names", (unsigned long)a->amount);
+        if(a->kind == AtkKarma)
+            snprintf(
+                s + strlen(s), sizeof(s) - strlen(s), "  %lu names", (unsigned long)a->amount);
         canvas_draw_str(c, 2, 43, s);
         break;
     }
@@ -1294,8 +1434,10 @@ static void settings_row(App* app, int i, char* l, size_t lc, char* r, size_t rc
     snprintf(l, lc, "%s", items[i]);
     switch(i) {
     case 0:
-        if(app->guard.your_ssid[0]) ascii(r, rc, app->guard.your_ssid);
-        else snprintf(r, rc, "pick");
+        if(app->guard.your_ssid[0])
+            ascii(r, rc, app->guard.your_ssid);
+        else
+            snprintf(r, rc, "pick");
         break;
     case 1:
         snprintf(r, rc, "%s", smooth_names[app->set.smoothing]);
@@ -1353,8 +1495,10 @@ static void draw_cb(Canvas* c, void* ctx) {
         draw_rows(c, app, 5, app->find_sel, find_row);
         break;
     case ScreenList:
-        draw_header(c, list_title(app->list_kind),
-                    list_count(app) && !selected_trackable(app) ? "rescan" : "OK track");
+        draw_header(
+            c,
+            list_title(app->list_kind),
+            list_count(app) && !selected_trackable(app) ? "rescan" : "OK track");
         draw_rows(c, app, list_count(app), app->list_sel, list_row);
         break;
     case ScreenDetails:
@@ -1425,7 +1569,8 @@ static void track_selected(App* app) {
             track_fox(app, cmd, net_label(n, name, sizeof(name)), sub);
         } else if(n->has_bssid) {
             /* not in Marauder's latest list: follow its beacons on its channel */
-            track_on_channel(app, TrackBeacon, n->bssid, n->ch, net_label(n, name, sizeof(name)), sub);
+            track_on_channel(
+                app, TrackBeacon, n->bssid, n->ch, net_label(n, name, sizeof(name)), sub);
         }
         break;
     }
@@ -1486,8 +1631,10 @@ static void handle_key(App* app, const InputEvent* e) {
         if(k == InputKeyOk) {
             if(app->menu == 0) {
                 if(app->watching) watch_stop(app);
-                if(app->scanned && furi_get_tick() - app->scanned_at < SCAN_STALE_MS) app->screen = ScreenFind;
-                else start_scan(app, AfterScanFind);
+                if(app->scanned && furi_get_tick() - app->scanned_at < SCAN_STALE_MS)
+                    app->screen = ScreenFind;
+                else
+                    start_scan(app, AfterScanFind);
             } else if(app->menu == 1) {
                 app->watch_sel = 0;
                 app->screen = app->watching ? ScreenWatching : ScreenWatchSetup;
@@ -1507,19 +1654,25 @@ static void handle_key(App* app, const InputEvent* e) {
             bool rogue = app->job_done == DoneRogue;
             job_stop_first(app);
             job_start(app, DoneNone);
-            app->screen = rogue ? ScreenFind :
-                          app->after_scan == AfterScanPick ? ScreenSettings : ScreenMenu;
+            app->screen = rogue                            ? ScreenFind :
+                          app->after_scan == AfterScanPick ? ScreenSettings :
+                                                             ScreenMenu;
         }
         break;
     case ScreenFind:
         if(k == InputKeyBack) app->screen = ScreenMenu;
         move(&app->find_sel, 5, k);
         if(k == InputKeyOk) {
-            if(app->find_sel == 0) open_list(app, ListNets);
-            else if(app->find_sel == 1) open_list(app, ListDevs);
-            else if(app->find_sel == 2) open_list(app, ListCams);
-            else if(app->find_sel == 3) start_rogue_scan(app);
-            else start_scan(app, AfterScanFind);
+            if(app->find_sel == 0)
+                open_list(app, ListNets);
+            else if(app->find_sel == 1)
+                open_list(app, ListDevs);
+            else if(app->find_sel == 2)
+                open_list(app, ListCams);
+            else if(app->find_sel == 3)
+                start_rogue_scan(app);
+            else
+                start_scan(app, AfterScanFind);
         }
         break;
     case ScreenList:
@@ -1623,7 +1776,8 @@ static void handle_key(App* app, const InputEvent* e) {
                 app->set.turn = (app->set.turn + COUNT_OF(turn_secs) + d) % COUNT_OF(turn_secs);
                 break;
             case 6:
-                app->set.level = (app->set.level + COUNT_OF(deauth_levels) + d) % COUNT_OF(deauth_levels);
+                app->set.level =
+                    (app->set.level + COUNT_OF(deauth_levels) + d) % COUNT_OF(deauth_levels);
                 break;
             }
         }
@@ -1637,7 +1791,8 @@ static void handle_key(App* app, const InputEvent* e) {
             app->guard.trusted_count = 0;
             /* every address sending your name now is yours (mesh, extenders) */
             for(int i = 0; i < app->scan_ap_count; i++)
-                if(!strcmp(app->scan_aps[i].essid, n->essid)) guard_trust(&app->guard, app->scan_aps[i].bssid);
+                if(!strcmp(app->scan_aps[i].essid, n->essid))
+                    guard_trust(&app->guard, app->scan_aps[i].bssid);
             if(n->has_bssid) guard_trust(&app->guard, n->bssid);
             settings_save(app);
             app->screen = ScreenSettings;
@@ -1672,8 +1827,10 @@ int32_t wifi_hunter_app(void* p) {
     gui_add_view_port(gui, app->vp, GuiLayerFullscreen);
 
     furi_mutex_acquire(app->mutex, FuriWaitForever);
-    if(serial_open(app)) board_check(app);
-    else app->screen = ScreenNoBoard;
+    if(serial_open(app))
+        board_check(app);
+    else
+        app->screen = ScreenNoBoard;
     furi_mutex_release(app->mutex);
 
     InputEvent event;
@@ -1692,7 +1849,8 @@ int32_t wifi_hunter_app(void* p) {
     serial_send(app, "stopscan");
     if(app->chanhop_known && app->chanhop_now != app->chanhop_orig) {
         furi_delay_ms(200);
-        serial_send(app, app->chanhop_orig ? "settings -s ChanHop enable" : "settings -s ChanHop disable");
+        serial_send(
+            app, app->chanhop_orig ? "settings -s ChanHop enable" : "settings -s ChanHop disable");
         furi_delay_ms(300);
     }
     furi_mutex_release(app->mutex);

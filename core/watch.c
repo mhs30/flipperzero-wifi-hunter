@@ -13,7 +13,8 @@ static void advance(Watch* w, uint32_t now_ms) {
     if(steps >= WATCH_BUCKETS) {
         memset(w->buckets, 0, sizeof(w->buckets));
     } else {
-        for(uint32_t i = 1; i <= steps; i++) w->buckets[(w->bucket_time + i) % WATCH_BUCKETS] = 0;
+        for(uint32_t i = 1; i <= steps; i++)
+            w->buckets[(w->bucket_time + i) % WATCH_BUCKETS] = 0;
     }
     w->bucket_time = t;
 }
@@ -43,7 +44,8 @@ void watch_add(Watch* w, const MrDeauth* d, uint32_t now_ms) {
 uint32_t watch_rate(Watch* w, uint32_t now_ms) {
     advance(w, now_ms);
     uint32_t sum = 0;
-    for(int i = 0; i < WATCH_BUCKETS; i++) sum += w->buckets[i];
+    for(int i = 0; i < WATCH_BUCKETS; i++)
+        sum += w->buckets[i];
     return sum;
 }
 

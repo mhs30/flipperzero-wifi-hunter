@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define MR_LINE_MAX 128
+#define MR_LINE_MAX  128
 #define MR_ESSID_MAX 33
 
 /* Splits a byte stream into lines. Strips \r, drops empty lines and a leading "> " prompt, and cuts
@@ -54,8 +54,8 @@ typedef struct {
     int frames;
     int stations;
     char security[12]; /* "WPA2", "WPA3", "WPA", "WEP", "Open"/"" */
-    char brand[20];    /* maker name Marauder knows, often "" */
-    bool first_field;  /* set when this line was the ESSID line (block start) */
+    char brand[20]; /* maker name Marauder knows, often "" */
+    bool first_field; /* set when this line was the ESSID line (block start) */
 } MrApInfo;
 bool mr_parse_info_line(const char* line, MrApInfo* out);
 

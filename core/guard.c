@@ -1,10 +1,16 @@
 #include "guard.h"
 #include <string.h>
 
-static const char* const names[AtkCount] = {
-    "Deauth", "Evil twin", "Pineapple", "Fake hotspot", "Beacon spam", "WPA3 flood", "Pwnagotchi"};
+static const char* const names[AtkCount] =
+    {"Deauth", "Evil twin", "Pineapple", "Fake hotspot", "Beacon spam", "WPA3 flood", "Pwnagotchi"};
 static const char* const commands[AtkCount] = {
-    "sniffdeauth", "sniffbeacon", "sniffpinescan", "sniffmultissid", "sniffbeacon", "sniffsae", "sniffpwn"};
+    "sniffdeauth",
+    "sniffbeacon",
+    "sniffpinescan",
+    "sniffmultissid",
+    "sniffbeacon",
+    "sniffsae",
+    "sniffpwn"};
 
 const char* atk_name(AtkKind k) {
     return (unsigned)k < AtkCount ? names[k] : "?";
@@ -76,7 +82,8 @@ void guard_trust(Guard* g, const uint8_t mac[6]) {
 }
 
 static void guard_raise(Guard* g, const Alarm* a) {
-    if(g->alarmed[a->kind] && (uint32_t)(a->at_ms - g->last_alarm_ms[a->kind]) < GUARD_COOLDOWN_MS) return;
+    if(g->alarmed[a->kind] && (uint32_t)(a->at_ms - g->last_alarm_ms[a->kind]) < GUARD_COOLDOWN_MS)
+        return;
     g->alarmed[a->kind] = true;
     g->last_alarm_ms[a->kind] = a->at_ms;
     g->pending = *a;
@@ -86,7 +93,8 @@ static void guard_raise(Guard* g, const Alarm* a) {
 static Suspect* suspect(Guard* g, AtkKind k, const uint8_t* mac, const char* name) {
     Suspect* list = g->suspects[k];
     for(int i = 0; i < g->suspect_count[k]; i++) {
-        if(mac ? memcmp(list[i].mac, mac, 6) == 0 : strcmp(list[i].name, name) == 0) return &list[i];
+        if(mac ? memcmp(list[i].mac, mac, 6) == 0 : strcmp(list[i].name, name) == 0)
+            return &list[i];
     }
     if(g->suspect_count[k] >= GUARD_SUSPECTS) return NULL;
     Suspect* s = &list[g->suspect_count[k]++];
@@ -98,16 +106,19 @@ static Suspect* suspect(Guard* g, AtkKind k, const uint8_t* mac, const char* nam
 
 static uint32_t hash(const char* s) {
     uint32_t h = 2166136261u;
-    while(*s) h = (h ^ (uint8_t)*s++) * 16777619u;
+    while(*s)
+        h = (h ^ (uint8_t)*s++) * 16777619u;
     return h;
 }
 
 static void spam_advance(Guard* g, uint32_t now_ms) {
     uint32_t sec = now_ms / 1000;
     uint32_t steps = sec - g->new_sec;
-    if(steps >= SPAM_WINDOW_S) memset(g->new_names, 0, sizeof(g->new_names));
+    if(steps >= SPAM_WINDOW_S)
+        memset(g->new_names, 0, sizeof(g->new_names));
     else
-        for(uint32_t i = 1; i <= steps; i++) g->new_names[(g->new_sec + i) % SPAM_WINDOW_S] = 0;
+        for(uint32_t i = 1; i <= steps; i++)
+            g->new_names[(g->new_sec + i) % SPAM_WINDOW_S] = 0;
     g->new_sec = sec;
 }
 
@@ -121,7 +132,13 @@ static void on_beacon(Guard* g, const MrBeacon* b, uint32_t now_ms) {
             s->rssi = b->rssi;
             s->seen_ms = now_ms;
         }
-        Alarm a = {.kind = AtkTwin, .at_ms = now_ms, .has_mac = true, .ch = b->ch, .rssi = b->rssi, .amount = 1};
+        Alarm a = {
+            .kind = AtkTwin,
+            .at_ms = now_ms,
+            .has_mac = true,
+            .ch = b->ch,
+            .rssi = b->rssi,
+            .amount = 1};
         memcpy(a.mac, b->bssid, 6);
         strncpy(a.name, b->essid, MR_ESSID_MAX - 1);
         guard_raise(g, &a);
@@ -141,7 +158,8 @@ static void on_beacon(Guard* g, const MrBeacon* b, uint32_t now_ms) {
     if(*bucket < UINT16_MAX) (*bucket)++;
     g->events[AtkSpam]++;
     uint32_t sum = 0;
-    for(int i = 0; i < SPAM_WINDOW_S; i++) sum += g->new_names[i];
+    for(int i = 0; i < SPAM_WINDOW_S; i++)
+        sum += g->new_names[i];
     if(sum >= g->spam_level) {
         Alarm a = {.kind = AtkSpam, .at_ms = now_ms, .ch = b->ch, .rssi = b->rssi, .amount = sum};
         memcpy(a.mac, b->bssid, 6);
@@ -154,9 +172,11 @@ static void on_beacon(Guard* g, const MrBeacon* b, uint32_t now_ms) {
 static void sae_advance(Guard* g, uint32_t now_ms) {
     uint32_t t = now_ms / 100;
     uint32_t steps = t - g->sae_bucket;
-    if(steps >= WATCH_BUCKETS) memset(g->sae, 0, sizeof(g->sae));
+    if(steps >= WATCH_BUCKETS)
+        memset(g->sae, 0, sizeof(g->sae));
     else
-        for(uint32_t i = 1; i <= steps; i++) g->sae[(g->sae_bucket + i) % WATCH_BUCKETS] = 0;
+        for(uint32_t i = 1; i <= steps; i++)
+            g->sae[(g->sae_bucket + i) % WATCH_BUCKETS] = 0;
     g->sae_bucket = t;
 }
 
@@ -164,7 +184,8 @@ uint32_t guard_sae_rate(Guard* g, uint32_t now_ms) {
     if(g->events[AtkSae] == 0) return 0;
     sae_advance(g, now_ms);
     uint32_t sum = 0;
-    for(int i = 0; i < WATCH_BUCKETS; i++) sum += g->sae[i];
+    for(int i = 0; i < WATCH_BUCKETS; i++)
+        sum += g->sae[i];
     return sum;
 }
 
@@ -180,7 +201,13 @@ void guard_line(Guard* g, AtkKind listening, const char* line, uint32_t now_ms) 
         g->events[AtkDeauth]++;
         uint32_t rate = watch_rate(&g->deauth, now_ms);
         if(rate >= g->deauth_level) {
-            Alarm a = {.kind = AtkDeauth, .at_ms = now_ms, .has_mac = true, .ch = d.ch, .rssi = d.rssi, .amount = rate};
+            Alarm a = {
+                .kind = AtkDeauth,
+                .at_ms = now_ms,
+                .has_mac = true,
+                .ch = d.ch,
+                .rssi = d.rssi,
+                .amount = rate};
             memcpy(a.mac, d.src, 6);
             guard_raise(g, &a);
         }
@@ -199,7 +226,8 @@ void guard_line(Guard* g, AtkKind listening, const char* line, uint32_t now_ms) 
             s->seen_ms = now_ms;
             if(m.ssid[0]) strncpy(s->name, m.ssid, MR_ESSID_MAX - 1);
         }
-        Alarm a = {.kind = listening, .at_ms = now_ms, .has_mac = true, .ch = m.ch, .rssi = m.rssi};
+        Alarm a = {
+            .kind = listening, .at_ms = now_ms, .has_mac = true, .ch = m.ch, .rssi = m.rssi};
         a.amount = listening == AtkKarma ? (uint32_t)m.ssids : g->suspect_count[listening];
         memcpy(a.mac, m.mac, 6);
         strncpy(a.name, m.ssid, MR_ESSID_MAX - 1);
@@ -233,7 +261,8 @@ void guard_line(Guard* g, AtkKind listening, const char* line, uint32_t now_ms) 
             /* belongs to the newest name heard */
             Suspect* newest = &g->suspects[AtkPwn][0];
             for(int i = 1; i < g->suspect_count[AtkPwn]; i++)
-                if(g->suspects[AtkPwn][i].seen_ms >= newest->seen_ms) newest = &g->suspects[AtkPwn][i];
+                if(g->suspects[AtkPwn][i].seen_ms >= newest->seen_ms)
+                    newest = &g->suspects[AtkPwn][i];
             newest->ssids = count;
         }
     }
